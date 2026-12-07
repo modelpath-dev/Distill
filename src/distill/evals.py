@@ -8,6 +8,7 @@ helped (both land around 0.5 on commit messages), the format checks can.
 
 import json
 import sqlite3
+import statistics
 import time
 from collections.abc import Callable
 from dataclasses import dataclass
@@ -29,6 +30,7 @@ class Scores:
     teacher_fmt: float = 1.0
     runs_ok: float | None = None  # code tasks only
     teacher_runs_ok: float | None = None
+    median_generation_ms: float | None = None
 
 
 def gate(s: Scores, r: config.Ready) -> list[str]:
@@ -86,7 +88,13 @@ def evaluate(
     teacher = [a for _, _, a in ho]
     cap = min(train.MAX_NEW, max(64, 2 * max(len(tok.encode(a, add_special_tokens=False)) for a in teacher)))
     log(f"{task['name']}: testing on {len(ho)} held-out examples")
-    student = [gen(repo, run["adapter_path"], train.shorten(t, tok), cap) for _, t, _ in ho]
+    student = []
+    generation_times = []
+    for _, prompt, _ in ho:
+        messages = train.shorten(prompt, tok)
+        started = time.perf_counter()
+        student.append(gen(repo, run["adapter_path"], messages, cap))
+        generation_times.append((time.perf_counter() - started) * 1000)
     base = [gen(repo, None, train.shorten(t, tok), cap) for _, t, _ in ho]
 
     name = task["key"].removeprefix("builtin:")
@@ -96,6 +104,7 @@ def evaluate(
         base=_sim(base, teacher, emb),
         fmt=sum(checks.valid(name, x, teacher) for x in student) / len(ho),
         teacher_fmt=sum(checks.valid(name, x, teacher) for x in teacher) / len(ho),
+        median_generation_ms=statistics.median(generation_times),
     )
     # only where the cloud model's answer parses: other languages can't be checked here
     ok = [i for i, a in enumerate(teacher) if checks.parses(a)] if name in checks.CODE_TASKS else []
@@ -112,11 +121,11 @@ def evaluate(
         ][:SAMPLES]
         eid = db.execute(
             "insert into evals (run_id, created_at, match_score, base_match, format_valid, teacher_format,"
-            " runs_ok, teacher_runs_ok, n_holdout, passed, reasons, samples_json)"
-            " values (?,?,?,?,?,?,?,?,?,?,?,?)",
+            " runs_ok, teacher_runs_ok, n_holdout, passed, reasons, samples_json, median_generation_ms)"
+            " values (?,?,?,?,?,?,?,?,?,?,?,?,?)",
             (
                 run["id"], time.time(), s.match, s.base, s.fmt, s.teacher_fmt, s.runs_ok, s.teacher_runs_ok,
-                s.n, not why, json.dumps(why), json.dumps(samples),
+                s.n, not why, json.dumps(why), json.dumps(samples), s.median_generation_ms,
             ),
         ).lastrowid  # fmt: skip
     after(db, cfg, tid, task["name"], s, why)
