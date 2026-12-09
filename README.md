@@ -91,10 +91,11 @@ that wrote it (e.g. `claude-opus-5-5` vs `Qwen3 4B`).
 - **match**: how close the trained model's answers are to the cloud model's, by
   embedding similarity (local, free). The untrained base model is scored the same
   way and the trained one has to beat it, so a pass means training actually helped.
-- **format**: task checks include the length of a commit message's subject and
-  whether a Python function or class has a docstring. Tasks without a dedicated
-  check follow the cloud model's answer shape (for example, the same JSON keys
-  or a single line).
+- **format**: task checks include the length of a commit message's subject,
+  whether a PR description opens with text rather than a heading or code fence,
+  and whether a Python function or class has a docstring. Tasks without a
+  dedicated check follow the cloud model's answer shape (for example, the same
+  JSON keys or a single line).
 - **code parses**: for code tasks, how often the trained model's Python parses on
   the examples where the cloud model's answer parsed. Other languages aren't
   checked, so a task with none shows no score here.

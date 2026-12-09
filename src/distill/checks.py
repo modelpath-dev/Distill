@@ -7,6 +7,8 @@ import statistics
 
 CODE_TASKS = {"unit-test", "lint-fix", "docstring"}
 FENCE = re.compile(r"```(?:python|py)?\n(.*?)```", re.DOTALL)
+# a line that starts a new markdown block (list, heading, quote, fence, rule)
+BLOCK = re.compile(r" {0,3}(?:[-*+]\s|\d+[.)]\s|#|>|```|~~~|(?:\*[ \t]*){3,}$|(?:_[ \t]*){3,}$)")
 
 
 def _json(s: str):
@@ -19,6 +21,18 @@ def _json(s: str):
 def commit_message(s: str) -> bool:
     first = s.strip().splitlines()[0] if s.strip() else ""
     return 0 < len(first) <= 72 and not first.startswith(("#", "*", "`", "-"))
+
+
+def pr_description(s: str) -> bool:
+    lines = s.strip().splitlines()
+    if not lines or re.match(r"#{1,6}(?:\s|$)|```|~~~", lines[0]):
+        return False
+    for ln in lines[1:]:
+        if re.fullmatch(r" {0,3}(?:=+|-+)[ \t]*", ln):
+            return False
+        if not ln.strip() or BLOCK.match(ln):
+            break
+    return True
 
 
 def generic(s: str, teacher: list[str]) -> bool:
@@ -40,6 +54,8 @@ def generic(s: str, teacher: list[str]) -> bool:
 def valid(task: str, s: str, teacher: list[str]) -> bool:
     if task == "commit-message":
         return commit_message(s)
+    if task == "pr-description":
+        return pr_description(s)
     if task == "docstring":
         return docstring(s)
     return generic(s, teacher)

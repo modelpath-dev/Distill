@@ -56,6 +56,25 @@ def test_commit_message_format(s, ok):
 @pytest.mark.parametrize(
     ("answer", "ok"),
     [
+        ("Fix retry handling\n\n## Tests\n- Unit tests pass.", True),
+        ("  \n  #123: Fix retry handling  ", True),
+        ("\n  ", False),
+        ("  ## Summary\nFix retry handling", False),
+        ("Summary\n=======\nFix retry handling", False),
+        ("Fix retry handling\nacross requests\n===\n\nTests pass.", False),
+        ("Fix X:\n- item\n---\nTests pass.", True),
+        ("Fix X.\n***\nTests\n-----\nAll pass.", True),
+        ("```markdown\nFix retry handling\n```", False),
+        ("~~~md\nFix retry handling\n~~~", False),
+    ],
+)
+def test_pr_description_format(answer, ok):
+    assert checks.valid("pr-description", answer, [answer]) is ok
+
+
+@pytest.mark.parametrize(
+    ("answer", "ok"),
+    [
         ('def f():\n    """Return one."""\n    return 1', True),
         ('Example:\n```py\nasync def fetch():\n    """Fetch the data."""\n```', True),
         ('class Record:\n    """Store a record."""', True),
