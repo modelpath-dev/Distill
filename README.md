@@ -33,11 +33,18 @@ Without Homebrew (Python 3.12+):
 `distill init` checks your machine, lets you pick a small model and precision,
 downloads it from Hugging Face and writes `~/.distill/config.yaml`.
 
-`distill start` runs a capture proxy on `http://localhost:7777` (a launchd job) and offers to
+`distill start` runs a capture proxy on `http://localhost:7777` and offers to
 point Claude Code (`env.ANTHROPIC_BASE_URL` in `~/.claude/settings.json`) and
 Codex (`openai_base_url` in `~/.codex/config.toml`, backed up first) at it. Then
 use them as usual. Replies stream through untouched; each request and reply is
 scrubbed of secrets and saved to `~/.distill/distill.db`.
+
+On macOS the background proxy uses launchd. On Linux, install Distill without
+the `mlx` extra and run `distill start` from a session with a systemd user manager.
+It enables `dev.distill.proxy.service` for your account. Use
+`journalctl --user -u dev.distill.proxy.service` to view the proxy logs.
+If your Linux session has no systemd user manager, use
+`distill start --foreground`. Scheduled training is currently available on macOS.
 
 `init` asks where you code besides the terminal. Claude Code reads its settings
 file wherever it runs, so it's captured in the terminal, the VS Code, Cursor and

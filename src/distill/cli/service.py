@@ -49,7 +49,7 @@ def wait_up(port: int, secs: float = 30) -> bool:
 
 
 def start(
-    foreground: bool = typer.Option(False, "--foreground", help="Run in this terminal instead of launchd"),
+    foreground: bool = typer.Option(False, "--foreground", help="Run in this terminal"),
     yes: bool = typer.Option(False, "--yes", "-y", help="Update shell and Codex config without asking"),
 ) -> None:
     """Start the capture proxy in the background."""
@@ -58,10 +58,9 @@ def start(
     if foreground:
         run_proxy(port)
         return
-    if platform.system() != "Darwin":
-        out.print(
-            "Background mode uses launchd (macOS). On Linux run `distill proxy` under systemd or Docker."
-        )
+    system = platform.system()
+    if system not in {"Darwin", "Linux"}:
+        out.print("Background mode requires macOS or systemd on Linux. Use `distill start --foreground`.")
         raise typer.Exit(1)
 
     try:
@@ -74,10 +73,18 @@ def start(
         )
         raise typer.Exit(1) from None
     if not wait_up(port):
-        out.print(f"[red]proxy didn't come up; see {config.home() / 'proxy.log'}[/red]")
+        logs = (
+            f"`journalctl --user -u {service.SYSTEMD_UNIT}`"
+            if system == "Linux"
+            else str(config.home() / "proxy.log")
+        )
+        out.print(f"[red]proxy didn't come up; see {logs}[/red]")
         raise typer.Exit(1)
     out.print(f"capture proxy running on http://localhost:{port}")
-    if cfg.train_schedule != "manual":
+    if system == "Linux":
+        if cfg.train_schedule != "manual":
+            out.print("Scheduled training is available on macOS.")
+    elif cfg.train_schedule != "manual":
         try:
             service.install_trainer()
         except RuntimeError as e:
@@ -170,7 +177,7 @@ def stop(
 
 
 def run_proxy(port: int = typer.Option(None, help="Default: proxy_port from config")) -> None:
-    """Run the proxy in the foreground (used by launchd)."""
+    """Run the proxy in the foreground."""
     cfg = config.load()
     try:
         db = store.connect()
