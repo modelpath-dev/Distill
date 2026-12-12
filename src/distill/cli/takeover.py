@@ -164,7 +164,7 @@ def export(
     task: str,
     to: Path = typer.Option(None, "--out", "-o", help="Directory to write (default: ./<task>-model)"),
 ) -> None:
-    """Write the trained model to a directory for use elsewhere (mlx-lm format)."""
+    """Write the trained model to a directory for use elsewhere (mlx-lm, or transformers on Linux)."""
     from distill import engine
 
     db = store.connect()
@@ -186,4 +186,4 @@ def export(
     except RuntimeError as e:
         out.print(f"[red]{e}[/red]")
         raise typer.Exit(1) from None
-    print(f"wrote {to} (an mlx-lm model directory)")
+    print(f"wrote {to} ({'a transformers' if engine.CUDA else 'an mlx-lm'} model directory)")

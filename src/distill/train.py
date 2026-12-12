@@ -128,7 +128,7 @@ def run(
 ) -> int | None:
     """Train one task. Returns the run id, or None if there wasn't enough data."""
     train_fn = train_fn or engine.train
-    repo = models.repo(cfg.model, cfg.precision, math.inf)
+    repo = models.repo(cfg.model, cfg.precision, math.inf, cfg.engine)
     tok = tok or engine.tokenizer(repo)
     name = db.execute("select name from tasks where id = ?", (tid,)).fetchone()[0]
     exs = fit(examples(db, tid, "train"), tok)
@@ -168,7 +168,7 @@ def auto(
     """Scheduled training: every task with enough data whose last run is stale
     (new examples, or a different base model / precision)."""
     tasks.group(db, cfg.holdout_fraction)
-    repo = models.repo(cfg.model, cfg.precision, math.inf)
+    repo = models.repo(cfg.model, cfg.precision, math.inf, cfg.engine)
     tok = tok or engine.tokenizer(repo)
     done = []
     for t in trainable(db):

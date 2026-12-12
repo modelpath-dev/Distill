@@ -4,7 +4,7 @@ from pathlib import Path
 
 import yaml
 
-ENGINES = ("mlx",)
+ENGINES = ("mlx", "cuda")
 PRECISIONS = ("4bit", "8bit")
 SOURCES = ("claude-code", "codex", "api")
 SCHEDULES = ("weekly", "nightly", "manual")

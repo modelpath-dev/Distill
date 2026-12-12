@@ -171,3 +171,27 @@ def test_on_hub(monkeypatch):
     assert models.on_hub("me/missing") is False
     assert models.on_hub("bad id") is False
     assert models.on_hub("offline/x") is None
+
+
+def test_init_on_linux_gpu_uses_full_precision_repo(env, monkeypatch):
+    monkeypatch.setattr(hw, "detect", lambda *a: hw.Machine("NVIDIA RTX 4070", 12, 100, "cuda"))
+    assert run(app, ["init", "-y"]).exit_code == 0
+    assert config.load().engine == "cuda"
+    assert env == ["Qwen/Qwen3-4B-Instruct-2507"]
+    assert models.label("Qwen/Qwen3-4B-Instruct-2507") == "Qwen3 4B"
+
+
+def test_detect_linux_gpu(monkeypatch):
+    import subprocess
+
+    monkeypatch.setattr(hw.platform, "system", lambda: "Linux")
+    smi = "NVIDIA GeForce RTX 4090, 24564\nNVIDIA GeForce RTX 4090, 24564\n"
+    monkeypatch.setattr(hw.subprocess, "run", lambda *a, **k: subprocess.CompletedProcess(a, 0, stdout=smi))
+    m = hw.detect()
+    assert (m.chip, round(m.mem_gb), m.engine) == ("NVIDIA GeForce RTX 4090", 24, "cuda")
+
+    def missing(*a, **k):
+        raise FileNotFoundError("nvidia-smi")
+
+    monkeypatch.setattr(hw.subprocess, "run", missing)
+    assert hw.detect().engine is None

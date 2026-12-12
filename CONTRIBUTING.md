@@ -7,12 +7,13 @@ Bug reports, ideas and pull requests are welcome.
 ```bash
 git clone https://github.com/modelpath-dev/Distill && cd Distill
 uv venv -p 3.12
-uv pip install -e '.[dev,mlx]' ruff   # drop mlx off Apple Silicon
+uv pip install -e '.[dev,mlx]' ruff   # cuda instead of mlx on Linux with an NVIDIA GPU
 uv run pytest -q
 ```
 
 `tests/e2e` downloads and trains a real model, so it isn't part of the default
-run. Run it with `uv run pytest -q tests/e2e` on an Apple Silicon Mac.
+run. Run it with `uv run pytest -q tests/e2e` on an Apple Silicon Mac, or on
+Linux with an NVIDIA GPU and the `cuda` extra.
 
 Point `DISTILL_HOME` at a scratch directory while you try things, so your real
 `~/.distill` stays untouched:
