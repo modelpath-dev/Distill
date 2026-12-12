@@ -30,6 +30,9 @@ uninstall.
 Without Homebrew (Python 3.12+):
 `uv tool install 'distill[mlx] @ git+https://github.com/modelpath-dev/Distill'`.
 
+On Linux with an NVIDIA GPU, install the `cuda` extra instead:
+`uv tool install 'distill[cuda] @ git+https://github.com/modelpath-dev/Distill'`.
+
 `distill init` checks your machine, lets you pick a small model and precision,
 downloads it from Hugging Face and writes `~/.distill/config.yaml`.
 
@@ -66,7 +69,9 @@ distill train commit-message
 ```
 
 Trains a LoRA adapter for one task on the small model (with
-[mlx-lm](https://github.com/ml-explore/mlx-lm) on Apple Silicon). The small model
+[mlx-lm](https://github.com/ml-explore/mlx-lm) on Apple Silicon, or
+[PEFT](https://github.com/huggingface/peft) with a 4-bit or 8-bit bitsandbytes base model on an
+NVIDIA GPU). The small model
 only sees the instruction, not the cloud model's long system prompt and tool list.
 15% of each task's inputs are held out and never trained on, so they can be
 used for testing. The same input always lands on the same side. Adapters are saved in `~/.distill/adapters/`.
@@ -137,7 +142,7 @@ hook does nothing.
 | `distill approve <task> [--hook]` | Hand the task to the trained local model |
 | `distill rollback <task>` | Hand the task back to the cloud model |
 | `distill run <task> [input]` | Run the trained model directly (for hooks and scripts) |
-| `distill export <task> [-o dir]` | Write the trained model out as an mlx-lm model directory |
+| `distill export <task> [-o dir]` | Write the trained model out as an mlx-lm (transformers on Linux) model directory |
 
 Set `DISTILL_HOME` to keep config and data somewhere other than `~/.distill`.
 The `fallback` and `scrub_secrets` settings from 0.1.x configs did nothing and

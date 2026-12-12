@@ -67,7 +67,9 @@ def run(
     m = hw.detect()
     out.print(f"  {m.label()}")
     if m.engine is None:
-        out.print("[red]No supported training engine here (distill needs an Apple Silicon Mac).[/red]")
+        out.print(
+            "[red]No supported training engine here (distill needs an Apple Silicon Mac or an NVIDIA GPU on Linux).[/red]"
+        )
         raise typer.Exit(1)
     out.print(f"  Training engine: {m.engine}")
 
@@ -104,7 +106,7 @@ def run(
     cfg = config.Config(model=key, precision=prec, engine=m.engine, capture=srcs, apps=apps, notify=notify)
     try:
         cfg.check()
-        repo = models.repo(key, prec, m.mem_gb)
+        repo = models.repo(key, prec, m.mem_gb, m.engine)
     except (ValueError, KeyError) as e:
         out.print(f"[red]{e}[/red]")
         raise typer.Exit(2) from None
