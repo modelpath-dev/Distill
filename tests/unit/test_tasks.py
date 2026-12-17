@@ -38,6 +38,8 @@ LABELLED = [
     ("The docstring style guide says what?", None),
     ("Check the changelog entry for typos", None),
     ("Don't write a changelog entry yet", None),
+    ("Write a changelog entry parser in Python", None),
+    ("Write a commit message parser in Python", None),
     ("Write tests for the changelog entry parser", "unit-test"),
     ("I committed the message already, now push", None),
     ("refactor the payment module", None),
