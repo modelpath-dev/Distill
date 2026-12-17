@@ -51,6 +51,26 @@ def test_commit_message_format(s, ok):
     assert checks.valid("commit-message", s, []) is ok
 
 
+@pytest.mark.parametrize(
+    ("s", "ok"),
+    [
+        ("def test_add():\n    assert add(1, 2) == 3", True),
+        ("```python\ndef test_add():\n    assert add(1, 2) == 3\n```", True),
+        ("```py\nasync def test_fetch():\n    assert await fetch()\n```", True),
+        ("class TestAdd:\n    def test_add(self):\n        assert add(1, 2) == 3", True),
+        ("Here are the tests:\n\n```python\ndef test_add():\n    assert add(1, 2) == 3\n```", True),
+        ("def add(a, b):\n    return a + b", False),
+        ("class TestAdd:\n    def helper(self):\n        return 3", False),
+        ("def test_add(:\n    assert True", False),
+        ("```js\ntest('add', () => {})\n```", False),
+        ("", False),
+        ("I would write a test for add.", False),
+    ],
+)
+def test_unit_test_format(s, ok):
+    assert checks.valid("unit-test", s, []) is ok
+
+
 def test_generic_format_follows_teacher_shape():
     teacher = ['{"title": "Fix login"}', '{"title": "Add tests"}']
     assert checks.valid("cluster-1", '{"title": "Rename util"}', teacher)

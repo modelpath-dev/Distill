@@ -37,9 +37,26 @@ def generic(s: str, teacher: list[str]) -> bool:
     return mid / 4 <= len(s) <= mid * 4
 
 
+def unit_test(s: str) -> bool:
+    """Python that parses and defines at least one test_* function or Test* method."""
+    blocks = FENCE.findall(s) or [s]
+    found = False
+    for b in blocks:
+        try:
+            tree = ast.parse(b)
+        except SyntaxError:
+            return False
+        for node in ast.walk(tree):
+            if isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef)) and node.name.startswith("test_"):
+                found = True
+    return found
+
+
 def valid(task: str, s: str, teacher: list[str]) -> bool:
     if task == "commit-message":
         return commit_message(s)
+    if task == "unit-test":
+        return unit_test(s)
     return generic(s, teacher)
 
 
