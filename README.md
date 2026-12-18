@@ -33,11 +33,18 @@ Without Homebrew (Python 3.12+):
 `distill init` checks your machine, lets you pick a small model and precision,
 downloads it from Hugging Face and writes `~/.distill/config.yaml`.
 
-`distill start` runs a capture proxy on `http://localhost:7777` (a launchd job) and offers to
+`distill start` runs a capture proxy on `http://localhost:7777` and offers to
 point Claude Code (`env.ANTHROPIC_BASE_URL` in `~/.claude/settings.json`) and
 Codex (`openai_base_url` in `~/.codex/config.toml`, backed up first) at it. Then
 use them as usual. Replies stream through untouched; each request and reply is
 scrubbed of secrets and saved to `~/.distill/distill.db`.
+
+On macOS the background proxy uses launchd. On Linux, install Distill without
+the `mlx` extra and run `distill start` from a session with a systemd user manager.
+It enables `dev.distill.proxy.service` for your account. Use
+`journalctl --user -u dev.distill.proxy.service` to view the proxy logs.
+If your Linux session has no systemd user manager, use
+`distill start --foreground`. Scheduled training is currently available on macOS.
 
 `init` asks where you code besides the terminal. Claude Code reads its settings
 file wherever it runs, so it's captured in the terminal, the VS Code, Cursor and
@@ -53,9 +60,9 @@ distill status
 ```
 
 Groups what's been captured into task types and shows how many examples each
-has. Common chores (commit messages, PR descriptions, docstrings, unit tests,
-lint fixes, explanations) are detected directly; everything else is clustered by
-a small local embedding model and shows up as `cluster-N` until you name it with
+has. Common chores (commit messages, PR descriptions, changelog entries,
+docstrings, unit tests, lint fixes, explanations) are detected directly.
+A small local embedding model groups the remaining tasks as `cluster-N` until you name one with
 `distill tasks rename cluster-N <name>`. Steps of multi-step agent sessions
 (including server-side tools like web search) and follow-up turns are grouped as
 `other` and never trained on. Answers that were cut off (token limit, a dropped
@@ -91,12 +98,18 @@ that wrote it (e.g. `claude-opus-5-5` vs `Qwen3 4B`).
 - **match**: how close the trained model's answers are to the cloud model's, by
   embedding similarity (local, free). The untrained base model is scored the same
   way and the trained one has to beat it, so a pass means training actually helped.
-- **format**: task checks, e.g. a commit message's subject line is at most 72
-  characters and isn't markdown; for other tasks the answer must have the same
-  shape as the cloud model's (same JSON keys, one line if its answers are).
+- **format**: task checks include the length of a commit message's subject,
+  whether a PR description opens with text rather than a heading or code fence,
+  and whether a Python function or class has a docstring. Tasks without a
+  dedicated check follow the cloud model's answer shape (for example, the same
+  JSON keys or a single line).
 - **code parses**: for code tasks, how often the trained model's Python parses on
   the examples where the cloud model's answer parsed. Other languages aren't
   checked, so a task with none shows no score here.
+- **median generation time**: how long the trained model took per held-out answer,
+  in milliseconds. It isn't part of the readiness test. The first answer includes
+  loading the model, and `distill run` and the commit hook load it again each time,
+  so expect them to take longer. Older tests show no time.
 
 A task is ready when it has at least 30 held-out examples, match ≥
 `ready.match_score` (0.5), beats the untrained model, and format ≥
