@@ -107,6 +107,12 @@ def test_parses():
     assert checks.parses("x = 1")
 
 
+def test_parses_checks_every_fenced_block():
+    # a broken second block must fail the answer, not only the first one
+    two = "```python\nx = 1\n```\ntext\n```python\ndef f(:\n```"
+    assert not checks.parses(two)
+
+
 class Tok:
     def encode(self, text, add_special_tokens=False):
         return text.split(" ")
