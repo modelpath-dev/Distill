@@ -176,7 +176,7 @@ hook does nothing.
 | `distill model set <key>` | Switch model (catalog key or `org/repo`) |
 | `distill start` | Start the capture proxy and hook up Claude Code / Codex |
 | `distill stop` | Stop the proxy and restore their config |
-| `distill status` | Task types, example counts, readiness |
+| `distill status [--json]` | Task types, example counts, readiness |
 | `distill tasks rename <old> <new>` | Name a task type |
 | `distill train [task]` | Train now instead of waiting for the schedule |
 | `distill eval <task>` | Scores and side-by-side examples |
@@ -189,6 +189,29 @@ Set `DISTILL_HOME` to keep config and data somewhere other than `~/.distill`.
 The `fallback` and `scrub_secrets` settings from 0.1.x configs did nothing and
 are now ignored: scrubbing is always on, and the cloud model is never replaced in
 the proxy.
+
+### Status for scripts
+
+`distill status --json` writes one object to stdout. For example, a store with
+one small cluster and one evaluated task might return
+
+```json
+{
+  "total_captured": 121,
+  "model": "qwen3-4b",
+  "precision": "4bit",
+  "tasks": [
+    {"id": 1, "name": "commit-message", "detector": "builtin", "status": "ready", "example_count": 120, "latest_match_score": 0.91},
+    {"id": 2, "name": "cluster-1", "detector": "cluster", "status": "collecting", "example_count": 1, "latest_match_score": null}
+  ]
+}
+```
+
+Each task has its stored status and latest numeric match score, or `null`
+before evaluation. Small clusters get separate entries even when the table
+groups them under `unsorted`. An empty store returns `"total_captured": 0`
+and `"tasks": []`. The output omits prompts, responses and example snippets.
+Progress messages go to stderr.
 
 ## Privacy
 

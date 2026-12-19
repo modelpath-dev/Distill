@@ -1,5 +1,8 @@
 import json
+import sys
 import time
+from contextlib import nullcontext, redirect_stdout
+from typing import Annotated
 
 import typer
 from rich.console import Console
@@ -41,23 +44,48 @@ def _state(db, r, need: int) -> tuple[str, str]:
     return match, "ready to train"
 
 
-def status() -> None:
+def _json_task(db, row) -> dict:
+    latest = evals.latest(db, row["id"])
+    return {
+        "id": row["id"],
+        "name": row["name"],
+        "detector": row["detector"],
+        "status": row["status"],
+        "example_count": row["n"],
+        "latest_match_score": latest["match_score"] if latest is not None else None,
+    }
+
+
+def status(
+    json_output: Annotated[bool, typer.Option("--json", help="Print task metadata as JSON.")] = False,
+) -> None:
     """Task types, example counts and readiness."""
     cfg = config.load()
     db = store.connect()
     try:
-        tasks.group(db, cfg.holdout_fraction)
+        # Model loading can print progress while grouping new captures.
+        with redirect_stdout(sys.stderr) if json_output else nullcontext():
+            tasks.group(db, cfg.holdout_fraction)
         total, first = db.execute("select count(*), min(ts) from captures").fetchone()
+        rows = db.execute(
+            "select t.id, t.name, t.detector, t.status, count(c.id) n from tasks t join captures c on c.task_id = t.id "
+            "group by t.id order by t.name = 'other', n desc"
+        ).fetchall()
+        if json_output:
+            report = {
+                "total_captured": total,
+                "model": cfg.model,
+                "precision": cfg.precision,
+                "tasks": [_json_task(db, row) for row in rows],
+            }
+            print(json.dumps(report))
+            return
         if not total:
             out.print("No captures yet. Run `distill start` and use Claude Code or Codex as usual.")
             return
         days = max(1, round((time.time() - first) / 86400))
         out.print(f"Captured: {total:,} tasks over {days} days · model: {cfg.model} ({cfg.precision})\n")
 
-        rows = db.execute(
-            "select t.id, t.name, t.detector, t.status, count(c.id) n from tasks t join captures c on c.task_id = t.id "
-            "group by t.id order by t.name = 'other', n desc"
-        ).fetchall()
         t = Table(box=None)
         for col in ("Task type", "Examples", "Match", "Status"):
             t.add_column(col)
