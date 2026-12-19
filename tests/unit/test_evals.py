@@ -289,6 +289,33 @@ def test_eval_cli_shows_scores_and_samples(env, monkeypatch):
     assert "READY → distill approve" in r.output
 
 
+@pytest.mark.parametrize(
+    ("answer", "verdict"),
+    [("Fix sample-913", "READY"), ("Update sample-913", "no better than the untrained model")],
+)
+def test_eval_scores_only_keeps_summary_and_omits_samples(env, monkeypatch, answer, verdict):
+    db, _cfg, tid, _sent = env
+    monkeypatch.setattr(evals.engine, "generate", gen_with(answer))
+    monkeypatch.setattr(evals.engine, "tokenizer", lambda repo: Tok())
+    monkeypatch.setattr(evals.tasks, "embed", emb)
+    runner = CliRunner()
+    args = ["eval", "commit-message"]
+    summary = runner.invoke(app, [*args, "--scores-only"])
+    assert summary.exit_code == 0, summary.output
+    saved = evals.latest(db, tid)
+    assert "match (Qwen3 4B, trained)" in summary.output
+    assert "format valid" in summary.output and "median generation time" in summary.output
+    assert "held-out examples" in summary.output and str(saved["n_holdout"]) in summary.output
+    assert verdict in summary.output
+
+    full = runner.invoke(app, args)
+    assert full.exit_code == 0, full.output
+    for text in ("example 1", "Write a commit message for change", "Fix bug", answer):
+        assert text in full.output
+        assert text not in summary.output
+    assert evals.latest(db, tid)["samples_json"] == saved["samples_json"]
+
+
 def test_slack_failure_never_logs_the_webhook(monkeypatch, caplog):
     def bad(url, **k):
         return httpx.Response(403, request=httpx.Request("POST", url))
