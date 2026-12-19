@@ -12,7 +12,7 @@ from distill.cli.tube import busy
 out = Console()
 
 
-def show(e, big: str, small: str) -> None:
+def show(e, big: str, small: str, *, scores_only: bool = False) -> None:
     """big: the cloud model that answered; small: the local model that was trained."""
     t = Table(box=None, show_header=False)
     t.add_row(f"match ({small}, trained)", f"{e['match_score']:.0%}")
@@ -26,6 +26,8 @@ def show(e, big: str, small: str) -> None:
     out.print(t)
     why = json.loads(e["reasons"])
     out.print("[green]READY[/green]" if e["passed"] else "not ready: " + "; ".join(why))
+    if scores_only:
+        return
     for i, s in enumerate(json.loads(e["samples_json"]), 1):
         out.rule(f"example {i}")
         # captured text is shown as-is, never parsed as markup
@@ -37,6 +39,9 @@ def show(e, big: str, small: str) -> None:
 def cmd(
     task: str,
     rerun: bool = typer.Option(False, "--rerun", help="Test again even if the latest run was already tested"),
+    scores_only: bool = typer.Option(
+        False, "--scores-only", help="Show scores and readiness without example prompts or answers"
+    ),
 ) -> None:
     """Show scores and side-by-side examples: cloud model vs the trained local model."""
     cfg = config.load()
@@ -61,6 +66,6 @@ def cmd(
         repo = db.execute("select base_model from runs where id = ?", (e["run_id"],)).fetchone()[0]
         # the models in this eval's own samples; older evals didn't save them
         seen = [m for m in dict.fromkeys(s.get("model") for s in json.loads(e["samples_json"])) if m]
-        show(e, " / ".join(seen[:2]) or tasks.teacher(db, tid), models.label(repo))
+        show(e, " / ".join(seen[:2]) or tasks.teacher(db, tid), models.label(repo), scores_only=scores_only)
     finally:
         db.close()

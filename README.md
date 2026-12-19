@@ -128,6 +128,11 @@ distill eval commit-message
 shows the scores and five examples side by side, each labelled with the model
 that wrote it (e.g. `claude-opus-5-5` vs `Qwen3 4B`).
 
+Use `distill eval commit-message --scores-only` to print the metrics, held-out count
+and readiness reasons without example prompts or answers. This only changes the
+display. Saved examples stay intact. Review the summary before sharing it because
+it still includes model names.
+
 - **match**: how close the trained model's answers are to the cloud model's, by
   embedding similarity (local, free). The untrained base model is scored the same
   way and the trained one has to beat it, so a pass means training actually helped.
@@ -179,7 +184,7 @@ hook does nothing.
 | `distill status` | Task types, example counts, readiness |
 | `distill tasks rename <old> <new>` | Name a task type |
 | `distill train [task]` | Train now instead of waiting for the schedule |
-| `distill eval <task>` | Scores and side-by-side examples |
+| `distill eval <task> [--scores-only]` | Scores and readiness, with examples unless `--scores-only` is set |
 | `distill approve <task> [--hook]` | Hand the task to the trained local model |
 | `distill rollback <task>` | Hand the task back to the cloud model |
 | `distill run <task> [input]` | Run the trained model directly (for hooks and scripts) |
