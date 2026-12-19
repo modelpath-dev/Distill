@@ -31,7 +31,7 @@ def test_unknown_key(tmp_path):
     "body",
     [
         "precision: 3bit",
-        "engine: cuda",
+        "engine: rocm",
         "capture: [cursor]",
         "notify: email",
         "proxy_port: 0",
@@ -63,8 +63,10 @@ def test_old_config_with_retired_keys_still_loads(tmp_path):
     assert "fallback" not in config.save(config.load(p), p).read_text()
 
 
-def test_only_mlx_training_is_supported(tmp_path):
+def test_only_mlx_and_cuda_training_are_supported(tmp_path):
     p = tmp_path / "c.yaml"
+    p.write_text("engine: cuda\n")
+    assert config.load(p).engine == "cuda"
     p.write_text("engine: unsloth\n")
     with pytest.raises(ValueError, match="engine"):
         config.load(p)

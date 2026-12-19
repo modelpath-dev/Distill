@@ -18,6 +18,8 @@ def show(e, big: str, small: str) -> None:
     t.add_row(f"match ({small}, trained)", f"{e['match_score']:.0%}")
     t.add_row(f"match ({small}, untrained)", f"{e['base_match']:.0%}")
     t.add_row("format valid", f"{e['format_valid']:.0%} ({big} {e['teacher_format']:.0%})")
+    if e["median_generation_ms"] is not None:
+        t.add_row("median generation time", f"{e['median_generation_ms']:.1f} ms")
     if e["runs_ok"] is not None:
         t.add_row("code parses", f"{e['runs_ok']:.0%} ({big} {e['teacher_runs_ok']:.0%})")
     t.add_row("held-out examples", str(e["n_holdout"]))

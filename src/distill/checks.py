@@ -7,6 +7,8 @@ import statistics
 
 CODE_TASKS = {"unit-test", "lint-fix", "docstring"}
 FENCE = re.compile(r"```(?:python|py)?\n(.*?)```", re.DOTALL)
+# a line that starts a new markdown block (list, heading, quote, fence, rule)
+BLOCK = re.compile(r" {0,3}(?:[-*+]\s|\d+[.)]\s|#|>|```|~~~|(?:\*[ \t]*){3,}$|(?:_[ \t]*){3,}$)")
 
 
 def _json(s: str):
@@ -19,6 +21,18 @@ def _json(s: str):
 def commit_message(s: str) -> bool:
     first = s.strip().splitlines()[0] if s.strip() else ""
     return 0 < len(first) <= 72 and not first.startswith(("#", "*", "`", "-"))
+
+
+def pr_description(s: str) -> bool:
+    lines = s.strip().splitlines()
+    if not lines or re.match(r"#{1,6}(?:\s|$)|```|~~~", lines[0]):
+        return False
+    for ln in lines[1:]:
+        if re.fullmatch(r" {0,3}(?:=+|-+)[ \t]*", ln):
+            return False
+        if not ln.strip() or BLOCK.match(ln):
+            break
+    return True
 
 
 def generic(s: str, teacher: list[str]) -> bool:
@@ -37,10 +51,69 @@ def generic(s: str, teacher: list[str]) -> bool:
     return mid / 4 <= len(s) <= mid * 4
 
 
+def _is_test_func(node: ast.stmt) -> bool:
+    return isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef)) and node.name.startswith("test_")
+
+
+def _is_test_class(node: ast.ClassDef) -> bool:
+    if node.name.startswith("Test"):
+        return True
+    return any(
+        (isinstance(base, ast.Name) and base.id == "TestCase")
+        or (isinstance(base, ast.Attribute) and base.attr == "TestCase")
+        for base in node.bases
+    )
+
+
+def unit_test(s: str) -> bool:
+    """Python that parses and defines a collectable test.
+
+    Only module-level test_* functions and test_* methods directly on a
+    supported test class (Test* or a TestCase subclass) count; a test_*
+    nested in a helper or on a plain class is never collected.
+    """
+    blocks = FENCE.findall(s) or [s]
+    found = False
+    for b in blocks:
+        try:
+            tree = ast.parse(b)
+        except SyntaxError:
+            return False
+        found = found or any(
+            _is_test_func(node)
+            or (
+                isinstance(node, ast.ClassDef) and _is_test_class(node) and any(map(_is_test_func, node.body))
+            )
+            for node in tree.body
+        )
+    return found
+
+
 def valid(task: str, s: str, teacher: list[str]) -> bool:
     if task == "commit-message":
         return commit_message(s)
+    if task == "unit-test":
+        return unit_test(s)
+    if task == "pr-description":
+        return pr_description(s)
+    if task == "docstring":
+        return docstring(s)
     return generic(s, teacher)
+
+
+def docstring(s: str) -> bool:
+    """Look for a docstring on a function, method, or class."""
+    for block in FENCE.findall(s) or [s.strip()]:
+        try:
+            tree = ast.parse(block)
+        except SyntaxError:
+            continue
+        for node in ast.walk(tree):
+            if isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef, ast.ClassDef)) and ast.get_docstring(
+                node
+            ):
+                return True
+    return False
 
 
 def parses(s: str) -> bool:

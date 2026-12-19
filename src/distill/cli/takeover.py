@@ -155,7 +155,11 @@ def run(
             out.print(f"[red]{t['name']} isn't approved; see `distill status`[/red]")
             raise typer.Exit(1)
         msgs = train.shorten(text, engine.tokenizer(r["base_model"]))
-        print(engine.generate(r["base_model"], Path(r["adapter_path"]), msgs, max_tokens))
+        print(
+            engine.generate(
+                r["base_model"], Path(r["adapter_path"]), msgs, max_tokens, precision=r["precision"]
+            )
+        )
     finally:
         db.close()
 
@@ -164,7 +168,7 @@ def export(
     task: str,
     to: Path = typer.Option(None, "--out", "-o", help="Directory to write (default: ./<task>-model)"),
 ) -> None:
-    """Write the trained model to a directory for use elsewhere (mlx-lm format)."""
+    """Write the trained model to a directory for use elsewhere (mlx-lm, or transformers on Linux)."""
     from distill import engine
 
     db = store.connect()
@@ -186,4 +190,4 @@ def export(
     except RuntimeError as e:
         out.print(f"[red]{e}[/red]")
         raise typer.Exit(1) from None
-    print(f"wrote {to} (an mlx-lm model directory)")
+    print(f"wrote {to} ({'a transformers' if engine.CUDA else 'an mlx-lm'} model directory)")

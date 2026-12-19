@@ -29,6 +29,17 @@ def _linux_mem() -> float:
     return 0.0
 
 
+def _nvidia() -> tuple[str, float] | None:
+    """Name and memory (GB) of the first NVIDIA GPU, or None."""
+    try:
+        q = ["nvidia-smi", "--query-gpu=name,memory.total", "--format=csv,noheader,nounits"]
+        first = subprocess.run(q, capture_output=True, text=True, check=True).stdout.strip().splitlines()[0]
+        name, _, mib = first.rpartition(",")
+        return name.strip(), int(mib) / 1024
+    except (OSError, subprocess.CalledProcessError, IndexError, ValueError):
+        return None
+
+
 def detect(where: Path | None = None) -> Machine:
     sysname, arch = platform.system(), platform.machine()
     disk = shutil.disk_usage(where or Path.home()).free / 1024**3
@@ -38,9 +49,9 @@ def detect(where: Path | None = None) -> Machine:
         mem = int(_sysctl("hw.memsize")) / 1024**3
         engine = "mlx" if arch == "arm64" else None
     elif sysname == "Linux":
-        chip = platform.processor() or arch
-        mem = _linux_mem()
-        engine = None  # SHORTCUT: MLX only; add a CUDA trainer when Linux users ask
+        gpu = _nvidia()  # training runs on the GPU, so its memory is what has to fit
+        chip, mem = gpu or (platform.processor() or arch, _linux_mem())
+        engine = "cuda" if gpu else None
     else:
         chip, mem, engine = arch, 0.0, None
 

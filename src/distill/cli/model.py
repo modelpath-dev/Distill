@@ -40,7 +40,7 @@ def set_(key: str, precision: Prec = typer.Option(None)) -> None:
     cfg = config.load()
     cfg.precision = precision or cfg.precision
     try:
-        models.repo(key, cfg.precision, hw.detect().mem_gb)
+        models.repo(key, cfg.precision, hw.detect().mem_gb, cfg.engine)
     except (KeyError, ValueError) as e:
         out.print(f"[red]{e}[/red]")
         raise typer.Exit(2) from None

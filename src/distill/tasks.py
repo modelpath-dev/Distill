@@ -32,9 +32,13 @@ _p = r"^(?:please\s+|pls\s+|can you\s+|could you\s+)?"
 _verb = r"(?:write|generate|create|draft|suggest|give me|propose)"
 _adj = r"(?:(?:good|short|concise|clear|better|conventional|one-line|brief|detailed)\s+)*"
 _art = r"(?:(?:a|an|the|me a|me an)\s+)?"
+# A request for a parser (etc.) is about writing software, not drafting the artifact.
+_not_tool = r"(?![^\S\r\n]+(?:parser|validator|linter|generator)s?\b)"
 DETECTORS = {
-    "commit-message": rf"{_p}(?:{_verb}\s+{_art}{_adj}commit (?:message|msg)\b|commit message (?:for|from)\b)",
+    "commit-message": rf"{_p}(?:{_verb}\s+{_art}{_adj}commit (?:message|msg)\b{_not_tool}"
+    r"|commit message (?:for|from)\b)",
     "pr-description": rf"{_p}{_verb}\s+{_art}{_adj}(?:pr|pull request) (?:description|body|summary)\b",
+    "changelog": rf"{_p}{_verb}\s+{_art}{_adj}changelog entr(?:y|ies)\b{_not_tool}",
     "docstring": rf"{_p}(?:add|write|generate)\s+(?:(?:a|the|some|missing)\s+)?{_adj}docstrings?\b",
     "unit-test": rf"{_p}(?:write|add|generate|create)\s+(?:(?:a|some|the)\s+)?(?:(?:unit|pytest|jest)\s+)?tests? for\b",
     "lint-fix": rf"{_p}fix\s+(?:(?:the|these|all|this|remaining)\s+)*"

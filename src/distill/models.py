@@ -10,9 +10,10 @@ class Model:
     repos: dict[str, str]  # precision -> Hugging Face repo id
     sizes: dict[str, float]  # precision -> download size in GB
     note: str
+    hf: str  # full-precision repo; the cuda engine quantizes it on load
 
-    def repo(self, prec: str) -> str:
-        return self.repos[prec]
+    def repo(self, prec: str, engine: str = "mlx") -> str:
+        return self.hf if engine == "cuda" else self.repos[prec]
 
 
 def _mlx(base: str) -> dict[str, str]:
@@ -26,6 +27,7 @@ CATALOG = [
         _mlx("Qwen2.5-Coder-1.5B-Instruct"),
         {"4bit": 0.9, "8bit": 1.7},
         "fastest, simple tasks only",
+        "Qwen/Qwen2.5-Coder-1.5B-Instruct",
     ),
     Model(
         "qwen2.5-coder-3b",
@@ -33,6 +35,7 @@ CATALOG = [
         _mlx("Qwen2.5-Coder-3B-Instruct"),
         {"4bit": 1.8, "8bit": 3.3},
         "good for code",
+        "Qwen/Qwen2.5-Coder-3B-Instruct",
     ),
     Model(
         "qwen3-4b",
@@ -40,12 +43,23 @@ CATALOG = [
         _mlx("Qwen3-4B-Instruct-2507"),
         {"4bit": 2.3, "8bit": 4.3},
         "recommended: best balance",
+        "Qwen/Qwen3-4B-Instruct-2507",
     ),
     Model(
-        "gemma-3-4b", "Gemma 3 4B", _mlx("gemma-3-4b-it"), {"4bit": 3.4, "8bit": 5.7}, "good general writing"
+        "gemma-3-4b",
+        "Gemma 3 4B",
+        _mlx("gemma-3-4b-it"),
+        {"4bit": 3.4, "8bit": 5.7},
+        "good general writing",
+        "unsloth/gemma-3-4b-it",  # ungated copy of google/gemma-3-4b-it
     ),
     Model(
-        "phi-4-mini", "Phi-4-mini", _mlx("Phi-4-mini-instruct"), {"4bit": 2.2, "8bit": 4.1}, "good reasoning"
+        "phi-4-mini",
+        "Phi-4-mini",
+        _mlx("Phi-4-mini-instruct"),
+        {"4bit": 2.2, "8bit": 4.1},
+        "good reasoning",
+        "microsoft/Phi-4-mini-instruct",
     ),
     Model(
         "qwen2.5-coder-7b",
@@ -53,6 +67,7 @@ CATALOG = [
         _mlx("Qwen2.5-Coder-7B-Instruct"),
         {"4bit": 4.3, "8bit": 8.1},
         "stronger, slower to train",
+        "Qwen/Qwen2.5-Coder-7B-Instruct",
     ),
 ]
 
@@ -68,7 +83,7 @@ def get(key: str) -> Model:
 
 def label(repo: str) -> str:
     """Display name for a repo id: the catalog name, or the repo itself."""
-    return next((m.name for m in CATALOG if repo in m.repos.values()), repo)
+    return next((m.name for m in CATALOG if repo in (*m.repos.values(), m.hf)), repo)
 
 
 def fits(m: Model, prec: str, mem_gb: float) -> bool:
@@ -85,7 +100,7 @@ def best(prec: str, mem_gb: float) -> str | None:
     return max(ok, key=lambda m: m.sizes[prec]).key if ok else None
 
 
-def repo(key: str, prec: str, mem_gb: float) -> str:
+def repo(key: str, prec: str, mem_gb: float, engine: str = "mlx") -> str:
     """Hugging Face repo for a model key. Anything with a slash is a custom repo."""
     if "/" in key:
         return key
@@ -94,7 +109,7 @@ def repo(key: str, prec: str, mem_gb: float) -> str:
         raise ValueError(
             f"{m.name} ({prec}) needs more memory than this machine has; see `distill model list`"
         )
-    return m.repo(prec)
+    return m.repo(prec, engine)
 
 
 def on_hub(repo: str) -> bool | None:

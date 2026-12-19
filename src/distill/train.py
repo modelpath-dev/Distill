@@ -128,7 +128,7 @@ def run(
 ) -> int | None:
     """Train one task. Returns the run id, or None if there wasn't enough data."""
     train_fn = train_fn or engine.train
-    repo = models.repo(cfg.model, cfg.precision, math.inf)
+    repo = models.repo(cfg.model, cfg.precision, math.inf, cfg.engine)
     tok = tok or engine.tokenizer(repo)
     name = db.execute("select name from tasks where id = ?", (tid,)).fetchone()[0]
     exs = fit(examples(db, tid, "train"), tok)
@@ -150,7 +150,7 @@ def run(
     try:
         n = write_data(exs, out / "data")
         log(f"{name}: training on {n} examples ({iters(n)} steps) with {repo}")
-        train_fn(repo, out / "data", out, iters(n), log)
+        train_fn(repo, out / "data", out, iters(n), log, precision=cfg.precision)
     finally:
         shutil.rmtree(
             out / "data", ignore_errors=True
@@ -168,14 +168,15 @@ def auto(
     """Scheduled training: every task with enough data whose last run is stale
     (new examples, or a different base model / precision)."""
     tasks.group(db, cfg.holdout_fraction)
-    repo = models.repo(cfg.model, cfg.precision, math.inf)
+    repo = models.repo(cfg.model, cfg.precision, math.inf, cfg.engine)
     tok = tok or engine.tokenizer(repo)
     done = []
     for t in trainable(db):
         exs = fit(examples(db, t["id"], "train"), tok)
         last = last_run(db, t["id"])
         if len(exs) < cfg.min_examples or (
-            last and (last["base_model"], last["fp"]) == (repo, fingerprint(exs))
+            last
+            and (last["base_model"], last["precision"], last["fp"]) == (repo, cfg.precision, fingerprint(exs))
         ):
             continue
         if sched.failed_recently(db, t["id"], time.time()):

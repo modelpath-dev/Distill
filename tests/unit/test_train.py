@@ -39,7 +39,7 @@ TOK = Tok()
 
 
 def fake_train(calls):
-    def f(repo, data, out, iters, log):
+    def f(repo, data, out, iters, log, precision):
         va = data / "valid.jsonl"
         calls.append(
             (repo, iters, (data / "train.jsonl").read_text(), va.read_text() if va.exists() else None)
@@ -145,7 +145,7 @@ def test_failed_training_leaves_run_unfinished(env):
         cap(db, f"Write a commit message for {i}")
     tasks.group(db, cfg.holdout_fraction)
 
-    def boom(*a):
+    def boom(*a, **k):
         raise RuntimeError("training failed")
 
     with pytest.raises(RuntimeError):
@@ -178,6 +178,21 @@ def test_auto_only_retrains_on_new_data(env, monkeypatch):
     assert len(train.auto(db, cfg, **quiet)) == 1
     assert train.auto(db, cfg, **quiet) == []
     assert len(calls) == 4
+
+
+def test_auto_retrains_on_cuda_when_only_precision_changes(env, monkeypatch):
+    db, cfg = env
+    cfg.engine = "cuda"  # one full-precision repo for both: precision is the only difference
+    for i in range(30):
+        cap(db, f"Write a commit message for {i}", f"fix {i}")
+    calls = []
+    monkeypatch.setattr(train.engine, "train", fake_train(calls))
+    quiet = {"log": lambda s: None, "tok": TOK}
+    assert len(train.auto(db, cfg, **quiet)) == 1
+    cfg.precision = "8bit"
+    assert len(train.auto(db, cfg, **quiet)) == 1
+    assert train.auto(db, cfg, **quiet) == []
+    assert [r[0] for r in db.execute("select precision from runs order by id")] == ["4bit", "8bit"]
 
 
 def test_auto_retrains_when_examples_change_but_not_their_count(env, monkeypatch):
@@ -223,7 +238,7 @@ def test_auto_keeps_going_after_a_failed_task(env, monkeypatch):
         cap(db, f"Write unit tests for f{i}", f"def test_{i}(): pass")
     seen = []
 
-    def flaky(repo, data, out, iters, log):
+    def flaky(repo, data, out, iters, log, precision):
         seen.append(out)
         if len(seen) == 1:
             raise RuntimeError("training failed")

@@ -1,4 +1,6 @@
 import json
+import sqlite3
+import statistics
 
 import httpx
 import numpy as np
@@ -51,6 +53,69 @@ def test_commit_message_format(s, ok):
     assert checks.valid("commit-message", s, []) is ok
 
 
+@pytest.mark.parametrize(
+    ("s", "ok"),
+    [
+        ("def test_add():\n    assert add(1, 2) == 3", True),
+        ("```python\ndef test_add():\n    assert add(1, 2) == 3\n```", True),
+        ("```py\nasync def test_fetch():\n    assert await fetch()\n```", True),
+        ("class TestAdd:\n    def test_add(self):\n        assert add(1, 2) == 3", True),
+        ("Here are the tests:\n\n```python\ndef test_add():\n    assert add(1, 2) == 3\n```", True),
+        ("def add(a, b):\n    return a + b", False),
+        ("class TestAdd:\n    def helper(self):\n        return 3", False),
+        (
+            "class AddTests(unittest.TestCase):\n    def test_add(self):\n        self.assertEqual(add(1, 2), 3)",
+            True,
+        ),
+        ("def helper():\n    def test_add():\n        assert add(1, 2) == 3", False),
+        ("class Helper:\n    def test_add(self):\n        assert add(1, 2) == 3", False),
+        ("def test_add(:\n    assert True", False),
+        ("```js\ntest('add', () => {})\n```", False),
+        ("", False),
+        ("I would write a test for add.", False),
+    ],
+)
+def test_unit_test_format(s, ok):
+    assert checks.valid("unit-test", s, []) is ok
+
+
+@pytest.mark.parametrize(
+    ("answer", "ok"),
+    [
+        ("Fix retry handling\n\n## Tests\n- Unit tests pass.", True),
+        ("  \n  #123: Fix retry handling  ", True),
+        ("\n  ", False),
+        ("  ## Summary\nFix retry handling", False),
+        ("Summary\n=======\nFix retry handling", False),
+        ("Fix retry handling\nacross requests\n===\n\nTests pass.", False),
+        ("Fix X:\n- item\n---\nTests pass.", True),
+        ("Fix X.\n***\nTests\n-----\nAll pass.", True),
+        ("```markdown\nFix retry handling\n```", False),
+        ("~~~md\nFix retry handling\n~~~", False),
+    ],
+)
+def test_pr_description_format(answer, ok):
+    assert checks.valid("pr-description", answer, [answer]) is ok
+
+
+@pytest.mark.parametrize(
+    ("answer", "ok"),
+    [
+        ('def f():\n    """Return one."""\n    return 1', True),
+        ('Example:\n```py\nasync def fetch():\n    """Fetch the data."""\n```', True),
+        ('class Record:\n    """Store a record."""', True),
+        ('class Record:\n    def read(self):\n        """Read a record."""', True),
+        ('"""Module docstring only."""\ndef f():\n    pass', False),
+        ('def f():\n    pass\n    """Too late to be a docstring."""', False),
+        ('def f():\n    """   """', False),
+        ('```python\ndef f(:\n    """Invalid Python."""\n```', False),
+        ('"""Docstring without a definition."""', False),
+    ],
+)
+def test_docstring_format(answer, ok):
+    assert checks.valid("docstring", answer, [answer]) is ok
+
+
 def test_generic_format_follows_teacher_shape():
     teacher = ['{"title": "Fix login"}', '{"title": "Add tests"}']
     assert checks.valid("cluster-1", '{"title": "Rename util"}', teacher)
@@ -66,6 +131,12 @@ def test_parses():
     assert checks.parses("```python\ndef f():\n    return 1\n```")
     assert not checks.parses("```python\ndef f(:\n```")
     assert checks.parses("x = 1")
+
+
+def test_parses_checks_every_fenced_block():
+    # a broken second block must fail the answer, not only the first one
+    two = "```python\nx = 1\n```\ntext\n```python\ndef f(:\n```"
+    assert not checks.parses(two)
 
 
 class Tok:
@@ -113,7 +184,7 @@ def env(tmp_path, monkeypatch):
 
 
 def gen_with(student):
-    return lambda repo, adapter, msgs, cap: (
+    return lambda repo, adapter, msgs, cap, precision: (
         student if adapter else "**Update** the code as requested in a long way"
     )
 
@@ -144,9 +215,40 @@ def test_evaluate_ready_notifies_once(env):
     assert kinds == ["ready", "notified", "ready", "notified"]
 
 
+def test_evaluate_persists_median_student_generation_time(env, monkeypatch):
+    db, cfg, tid, _sent = env
+    n = len(evals.train.examples(db, tid, "holdout"))
+    ticks = iter(value for i in range(1, n + 1) for value in (float(i), i + i / 1000))
+    monkeypatch.setattr(evals.time, "perf_counter", lambda: next(ticks))
+
+    eid = evals.evaluate(db, cfg, tid, gen=gen_with("Fix the bug"), emb=emb, tok=Tok(), log=lambda s: None)
+
+    row = db.execute("select median_generation_ms from evals where id = ?", (eid,)).fetchone()
+    assert row["median_generation_ms"] == pytest.approx(statistics.median(range(1, n + 1)))
+
+
+def test_connect_adds_median_generation_column_to_existing_database(tmp_path):
+    path = tmp_path / "old.db"
+    with sqlite3.connect(path) as old_db:
+        old_db.execute(
+            "create table evals (id integer primary key, run_id integer not null, created_at real not null,"
+            " match_score real not null, base_match real not null, format_valid real not null,"
+            " teacher_format real not null, runs_ok real, teacher_runs_ok real, n_holdout integer not null,"
+            " passed integer not null, reasons text not null, samples_json text not null)"
+        )
+
+    db = store.connect(path)
+    try:
+        columns = {row[1] for row in db.execute("pragma table_info(evals)")}
+    finally:
+        db.close()
+
+    assert "median_generation_ms" in columns
+
+
 def test_evaluate_not_ready_when_no_better_than_base(env):
     db, cfg, tid, sent = env
-    same = lambda repo, adapter, msgs, cap: "Fix the bug"
+    same = lambda repo, adapter, msgs, cap, precision: "Fix the bug"
     eid = evals.evaluate(db, cfg, tid, gen=same, emb=emb, tok=Tok(), log=lambda s: None)
     e = db.execute("select * from evals where id = ?", (eid,)).fetchone()
     assert not e["passed"] and "untrained" in e["reasons"]
@@ -175,6 +277,7 @@ def test_eval_cli_shows_scores_and_samples(env, monkeypatch):
     r = CliRunner().invoke(app, ["eval", "commit-message"])
     assert r.exit_code == 0, r.output
     assert "READY" in r.output and "example 5" in r.output
+    assert "median generation time" in r.output and "ms" in r.output
     assert "claude-opus-5-5  Fix bug" in r.output and "Qwen3 4B  Fix the bug" in r.output
     assert "gpt-6  Fix bug" in r.output  # each answer keeps the model that wrote it
     db.execute("update captures set model = 'claude-sonnet-5-5'")  # newer captures, same saved eval
@@ -208,7 +311,7 @@ def test_samples_skip_captures_deleted_during_the_eval(env):
     db, cfg, tid, _ = env
     gone = []
 
-    def gen(repo, adapter, msgs, cap):
+    def gen(repo, adapter, msgs, cap, precision):
         if not gone:  # retention runs in the proxy while we generate
             gone.append(
                 db.execute("select min(capture_id) from splits where split = 'holdout'").fetchone()[0]
@@ -386,7 +489,7 @@ PY, JS, BAD = (
 
 
 def code_eval(db, cfg, tid, student):
-    gen = lambda repo, adapter, msgs, cap: student(msgs[0]["content"]) if adapter else "nothing"
+    gen = lambda repo, adapter, msgs, cap, precision: student(msgs[0]["content"]) if adapter else "nothing"
     same = lambda xs: np.array([[0.0, 1.0] if x == "nothing" else [1.0, 0.0] for x in xs])
     eid = evals.evaluate(db, cfg, tid, gen=gen, emb=same, tok=Tok(), log=lambda s: None)
     return db.execute("select runs_ok, reasons from evals where id = ?", (eid,)).fetchone()

@@ -40,5 +40,6 @@ def test_train_then_generate(tmp_path, monkeypatch):
         out,
         train.shorten("Write a commit message for: bump version to 1.99", engine.tokenizer(TINY)),
         20,
+        precision=cfg.precision,
     )
     assert "1.99" in text

@@ -57,7 +57,7 @@ def fake_model(monkeypatch):
         engine, "tokenizer", lambda repo: type("T", (), {"encode": lambda s, t, **k: t.split()})()
     )
 
-    def gen(repo, adapter, msgs, max_tokens):
+    def gen(repo, adapter, msgs, max_tokens, precision):
         calls.append((str(adapter), msgs[0]["content"], os.environ.get("HF_HUB_OFFLINE")))
         return "Fix the parser"
 
@@ -86,6 +86,18 @@ def test_run_uses_the_approved_adapter_offline(env, fake_model):
     assert r.exit_code == 0, r.output
     assert r.stdout.strip() == "Fix the parser"
     assert fake_model == [("/a1", "Write a commit message for: x", "1")]
+
+
+def test_run_loads_the_base_at_the_approved_precision(env, monkeypatch):
+    db, tid = env
+    evaluated(db, tid, 1)
+    assert R.invoke(app, ["approve", "commit-message"]).exit_code == 0
+    config.save(config.Config(precision="8bit"))  # changed after the 4-bit run passed its eval
+    monkeypatch.setattr(engine, "tokenizer", lambda repo: type("T", (), {"encode": lambda s, t, **k: []})())
+    seen = []
+    monkeypatch.setattr(engine, "generate", lambda *a, precision: seen.append(precision) or "ok")
+    assert R.invoke(app, ["run", "commit-message", "x"]).exit_code == 0
+    assert seen == ["4bit"]
 
 
 def test_run_finds_a_renamed_builtin(env, fake_model):
@@ -322,7 +334,7 @@ def test_run_allows_answers_as_long_as_the_eval_did(env, monkeypatch):
     caps = []
     monkeypatch.setattr(engine, "tokenizer", lambda repo: tok)
     monkeypatch.setattr(
-        engine, "generate", lambda repo, ad, msgs, n: caps.append(n) or (long if ad else "no")
+        engine, "generate", lambda repo, ad, msgs, n, precision: caps.append(n) or (long if ad else "no")
     )
     emb = lambda xs: [[1.0, 0.0] if x == long else [0.0, 1.0] for x in xs]
     monkeypatch.setattr(evals, "MIN_HOLDOUT", 1)

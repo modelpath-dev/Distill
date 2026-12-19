@@ -23,6 +23,13 @@ dependencies = [
 
 [project.optional-dependencies]
 mlx = ["mlx-lm[train]>=0.20; platform_system == 'Darwin' and platform_machine == 'arm64'"]
+cuda = [
+    "torch>=2.4; platform_system == 'Linux'",
+    "transformers>=4.56; platform_system == 'Linux'",
+    "peft>=0.15; platform_system == 'Linux'",
+    "bitsandbytes>=0.45; platform_system == 'Linux'",
+    "accelerate>=1.0; platform_system == 'Linux'",
+]
 dev = ["pytest>=8"]
 
 [project.scripts]
