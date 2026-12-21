@@ -218,6 +218,18 @@ groups them under `unsorted`. An empty store returns `"total_captured": 0`
 and `"tasks": []`. The output omits prompts, responses and example snippets.
 Progress messages go to stderr.
 
+To print one task name per line, filter by the stored status. An empty task
+list or a list with no ready tasks produces no output.
+
+```sh
+distill status --json | python -c '
+import json, sys
+for task in json.load(sys.stdin)["tasks"]:
+    if task["status"] == "ready":
+        print(task["name"])
+'
+```
+
 ## Privacy
 
 Secrets are replaced with `<SECRET_n>` before anything is written, using the
