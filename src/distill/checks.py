@@ -62,7 +62,7 @@ def _is_test_class(node: ast.ClassDef) -> bool:
         (isinstance(base, ast.Name) and base.id == "TestCase")
         or (isinstance(base, ast.Attribute) and base.attr == "TestCase")
         for base in node.bases
-    )
+   )
 
 
 def unit_test(s: str) -> bool:
@@ -89,11 +89,15 @@ def unit_test(s: str) -> bool:
     return found
 
 
+JS_FENCE = re.compile(r"```(?:js|jsx|ts|tsx)\n(.*?)```", re.DOTALL)
+JS_TEST_CALL = re.compile(r"\b(?:test|it|describe)\s*\("\)
+
+
 def valid(task: str, s: str, teacher: list[str]) -> bool:
     if task == "commit-message":
         return commit_message(s)
     if task == "unit-test":
-        return unit_test(s)
+        return unit_test(s) or any(JS_TEST_CALL.search(b) for b in JS_FENCE.findall(s))
     if task == "pr-description":
         return pr_description(s)
     if task == "docstring":
