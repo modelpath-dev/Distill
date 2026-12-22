@@ -61,7 +61,7 @@ def _is_test_class(node: ast.ClassDef) -> bool:
     return any(
         (isinstance(base, ast.Name) and base.id == "TestCase")
         or (isinstance(base, ast.Attribute) and base.attr == "TestCase")
-        for base in node.bases
+        for base in node.bases)
    )
 
 
@@ -87,6 +87,8 @@ def unit_test(s: str) -> bool:
             for node in tree.body
         )
     return found
+
+
 
 
 
