@@ -144,7 +144,13 @@ def test_pr_description_format(answer, ok):
             "```tsx\nconst A = () => <p>Don't</p>\n\n/** Shows b. */\nconst B = () => <p>Can't</p>\n```",
             True,
         ),
+        (
+            "```js\nconst glob = /[/*]/\n\n/** Finds a glob. */\nfunction isGlob(p) { return glob.test(p) }\n```",
+            True,
+        ),
+        ("```js\nclass Jobs {\n  /** Starts one. */\n  'run-job'() {}\n}\n```", True),
         ("```js\n/** Licence: MIT. */\nimport a from 'a'\nfunction add(a, b) { return a + b }\n```", False),
+        ("```js\n/** Licence: MIT. */\n'use strict'\nfunction add(a, b) { return a + b }\n```", False),
         ("```ts\n/* Adds two numbers. */\nfunction add(a, b) { return a + b }\n```", False),
         ("```ts\nfunction add(a, b) { return a + b }\n```", False),
         ("```ts\nfunction add(a, b) { return a + b }\n/** Too late. */\n```", False),

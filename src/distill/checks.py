@@ -13,9 +13,12 @@ JS_FENCE = re.compile(
 )
 # Skip comments and quoted examples before looking for a standalone Jest/Vitest call.
 JS_NON_CODE = re.compile(
-    r"""//[^\n]*|/\*.*?(?:\*/|\Z)|"(?:\\.|[^"\\\n])*"|'(?:\\.|[^'\\\n])*'|`(?:\\.|[^`\\])*`""", re.DOTALL
+    r"""//[^\n]*|/\*.*?(?:\*/|\Z)|"(?:\\.|[^"\\\n])*"|'(?:\\.|[^'\\\n])*'|`(?:\\.|[^`\\])*`"""
+    r"""|/(?:\\.|\[(?:\\.|[^\]\\\n])*\]|[^/\\\[\n])+/""",  # a regex like /[/*]/ doesn't open a comment
+    re.DOTALL,
 )
-JSDOC_TARGET = re.compile(r"\s*(?!import\b)[\w$@#*\[]")
+# What a JSDoc comment can sit on. Above an import or "use strict" it's a file header.
+JSDOC_TARGET = re.compile(r"""\s*(?!import\b|["']use )[\w$@#*\["']""")
 JS_TEST_CALL = re.compile(
     r"(?:^|[;{])[ \t]*(?:(?:test|describe|it)\.each|(?:it|test)\.only|test|it|describe)\s*\(", re.MULTILINE
 )
@@ -118,7 +121,7 @@ def valid(task: str, s: str, teacher: list[str]) -> bool:
 
 
 def _has_jsdoc(block: str) -> bool:
-    """A /** ... */ comment that says something, right above code. Above an import it's a file header."""
+    """A /** ... */ comment that says something, right above code."""
     return any(
         m[0].startswith("/**") and m[0].strip("/* \t\r\n") and JSDOC_TARGET.match(block, m.end())
         for m in JS_NON_CODE.finditer(block)
