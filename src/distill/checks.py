@@ -11,13 +11,8 @@ JS_FENCE = re.compile(
     r"^ {0,3}```(?:javascript|typescript|js|jsx|ts|tsx)[ \t]*\r?\n(.*?)^ {0,3}```[ \t]*\r?$",
     re.MULTILINE | re.DOTALL,
 )
-# A /** ... */ comment directly above a function, class, arrow function or method.
-JSDOC = re.compile(
-    r"/\*\*(?!/).*?\*/\s*(?:(?:export|default|declare|async|static|public|private|protected|readonly|abstract)\s+)*"
-    r"(?:function\b|class\b|(?:const|let|var)\s+[\w$]+\s*=\s*(?:async\s*)?(?:function\b|\([^)]*\)\s*=>)"
-    r"|[\w$]+\s*\([^)]*\)\s*(?::[^{;]+)?\{)",
-    re.DOTALL,
-)
+# A JSDoc comment that isn't empty, with code right under it. Above an import it's a file header.
+JSDOC = re.compile(r"/\*\*(?!/)(?=[\s*]*[^\s*/])(?:(?!\*/|/\*\*).)*\*/\s*(?!import\b)[\w$@#*\[]", re.DOTALL)
 # Skip comments and quoted examples before looking for a standalone Jest/Vitest call.
 JS_NON_CODE = re.compile(
     r"""//[^\n]*|/\*.*?(?:\*/|\Z)|"(?:\\.|[^"\\])*"|'(?:\\.|[^'\\])*'|`(?:\\.|[^`\\])*`""", re.DOTALL
