@@ -7,6 +7,14 @@ import statistics
 
 CODE_TASKS = {"unit-test", "lint-fix", "docstring"}
 FENCE = re.compile(r"```(?:python|py)?\n(.*?)```", re.DOTALL)
+JS_FENCE = re.compile(
+    r"^ {0,3}```(?:js|jsx|ts|tsx)[ \t]*\r?\n(.*?)^ {0,3}```[ \t]*\r?$", re.MULTILINE | re.DOTALL
+)
+# Skip comments and quoted examples before looking for a standalone Jest/Vitest call.
+JS_NON_CODE = re.compile(
+    r"""//[^\n]*|/\*.*?(?:\*/|\Z)|"(?:\\.|[^"\\])*"|'(?:\\.|[^'\\])*'|`(?:\\.|[^`\\])*`""", re.DOTALL
+)
+JS_TEST_CALL = re.compile(r"(?:^|[;{])[ \t]*(?:test|it|describe)\s*\(", re.MULTILINE)
 # a line that starts a new markdown block (list, heading, quote, fence, rule)
 BLOCK = re.compile(r" {0,3}(?:[-*+]\s|\d+[.)]\s|#|>|```|~~~|(?:\*[ \t]*){3,}$|(?:_[ \t]*){3,}$)")
 
@@ -61,17 +69,21 @@ def _is_test_class(node: ast.ClassDef) -> bool:
     return any(
         (isinstance(base, ast.Name) and base.id == "TestCase")
         or (isinstance(base, ast.Attribute) and base.attr == "TestCase")
-        for base in node.bases)
-   )
+        for base in node.bases
+    )
 
 
 def unit_test(s: str) -> bool:
-    """Python that parses and defines a collectable test.
+    """A fenced Jest/Vitest call or Python that parses and defines a collectable test.
 
     Only module-level test_* functions and test_* methods directly on a
     supported test class (Test* or a TestCase subclass) count; a test_*
     nested in a helper or on a plain class is never collected.
     """
+    for block in JS_FENCE.findall(s):
+        if JS_TEST_CALL.search(JS_NON_CODE.sub(" ", block)):
+            return True
+
     blocks = FENCE.findall(s) or [s]
     found = False
     for b in blocks:
@@ -89,18 +101,11 @@ def unit_test(s: str) -> bool:
     return found
 
 
-
-
-
-JS_FENCE = re.compile(r"```(?:js|jsx|ts|tsx)\n(.*?)```", re.DOTALL)
-JS_TEST_CALL = re.compile(r"\b(?:test|it|describe)\s*\("\)
-
-
 def valid(task: str, s: str, teacher: list[str]) -> bool:
     if task == "commit-message":
         return commit_message(s)
     if task == "unit-test":
-        return unit_test(s) or any(JS_TEST_CALL.search(b) for b in JS_FENCE.findall(s))
+        return unit_test(s)
     if task == "pr-description":
         return pr_description(s)
     if task == "docstring":
