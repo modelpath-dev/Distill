@@ -149,6 +149,7 @@ def test_pr_description_format(answer, ok):
             True,
         ),
         ("```js\nclass Jobs {\n  /** Starts one. */\n  'run-job'() {}\n}\n```", True),
+        ("```js\n/** Adds. */\n// eslint-disable-next-line\nfunction add(a, b) { return a + b }\n```", True),
         ("```js\n/** Licence: MIT. */\nimport a from 'a'\nfunction add(a, b) { return a + b }\n```", False),
         ("```js\n/** Licence: MIT. */\n'use strict'\nfunction add(a, b) { return a + b }\n```", False),
         ("```ts\n/* Adds two numbers. */\nfunction add(a, b) { return a + b }\n```", False),

@@ -11,14 +11,18 @@ JS_FENCE = re.compile(
     r"^ {0,3}```(?:javascript|typescript|js|jsx|ts|tsx)[ \t]*\r?\n(.*?)^ {0,3}```[ \t]*\r?$",
     re.MULTILINE | re.DOTALL,
 )
+# A JSDoc comment that says something, with code after it. Above an import or 'use strict' it's a file
+# header, and after a quote or a slash on the same line it's quoted or commented out.
+JSDOC = re.compile(
+    r"""^[^"'`/\n]*/\*\*(?=[\s*]*[^\s*/])(?>.*?\*/)"""
+    r"""(?:\s|//[^\n]*|/\*(?!\*)(?>.*?\*/))*+"""  # a lint or compiler comment may come in between
+    r"""(?!import\b)(?:[\w$@#*\[]|["'][^"'\n]*["']\s*[(<:?])""",
+    re.MULTILINE | re.DOTALL,
+)
 # Skip comments and quoted examples before looking for a standalone Jest/Vitest call.
 JS_NON_CODE = re.compile(
-    r"""//[^\n]*|/\*.*?(?:\*/|\Z)|"(?:\\.|[^"\\\n])*"|'(?:\\.|[^'\\\n])*'|`(?:\\.|[^`\\])*`"""
-    r"""|/(?:\\.|\[(?:\\.|[^\]\\\n]){,99}\]|[^/\\\[\n])+/""",  # a regex like /[/*]/ doesn't open a comment
-    re.DOTALL,
+    r"""//[^\n]*|/\*.*?(?:\*/|\Z)|"(?:\\.|[^"\\])*"|'(?:\\.|[^'\\])*'|`(?:\\.|[^`\\])*`""", re.DOTALL
 )
-# What a JSDoc comment can sit on. Above an import or "use strict" it's a file header.
-JSDOC_TARGET = re.compile(r"""\s*(?!import\b|["']use )[\w$@#*\["']""")
 JS_TEST_CALL = re.compile(
     r"(?:^|[;{])[ \t]*(?:(?:test|describe|it)\.each|(?:it|test)\.only|test|it|describe)\s*\(", re.MULTILINE
 )
@@ -120,17 +124,9 @@ def valid(task: str, s: str, teacher: list[str]) -> bool:
     return generic(s, teacher)
 
 
-def _has_jsdoc(block: str) -> bool:
-    """A /** ... */ comment that says something, right above code."""
-    return any(
-        m[0].startswith("/**") and m[0].strip("/* \t\r\n") and JSDOC_TARGET.match(block, m.end())
-        for m in JS_NON_CODE.finditer(block)
-    )
-
-
 def docstring(s: str) -> bool:
     """Look for a docstring (Python) or JSDoc comment (JS/TS) on a function, method, or class."""
-    if any(_has_jsdoc(block) for block in JS_FENCE.findall(s)):
+    if any(JSDOC.search(block) for block in JS_FENCE.findall(s)):
         return True
     for block in FENCE.findall(s) or [s.strip()]:
         try:
