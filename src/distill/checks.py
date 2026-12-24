@@ -8,13 +8,16 @@ import statistics
 CODE_TASKS = {"unit-test", "lint-fix", "docstring"}
 FENCE = re.compile(r"```(?:python|py)?\n(.*?)```", re.DOTALL)
 JS_FENCE = re.compile(
-    r"^ {0,3}```(?:js|jsx|ts|tsx)[ \t]*\r?\n(.*?)^ {0,3}```[ \t]*\r?$", re.MULTILINE | re.DOTALL
+    r"^ {0,3}```(?:javascript|typescript|js|jsx|ts|tsx)[ \t]*\r?\n(.*?)^ {0,3}```[ \t]*\r?$",
+    re.MULTILINE | re.DOTALL,
 )
 # Skip comments and quoted examples before looking for a standalone Jest/Vitest call.
 JS_NON_CODE = re.compile(
     r"""//[^\n]*|/\*.*?(?:\*/|\Z)|"(?:\\.|[^"\\])*"|'(?:\\.|[^'\\])*'|`(?:\\.|[^`\\])*`""", re.DOTALL
 )
-JS_TEST_CALL = re.compile(r"(?:^|[;{])[ \t]*(?:test|it|describe)\s*\(", re.MULTILINE)
+JS_TEST_CALL = re.compile(
+    r"(?:^|[;{])[ \t]*(?:(?:test|describe)\.each|it\.only|test|it|describe)\s*\(", re.MULTILINE
+)
 # a line that starts a new markdown block (list, heading, quote, fence, rule)
 BLOCK = re.compile(r" {0,3}(?:[-*+]\s|\d+[.)]\s|#|>|```|~~~|(?:\*[ \t]*){3,}$|(?:_[ \t]*){3,}$)")
 
