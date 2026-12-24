@@ -126,6 +126,14 @@ def test_pr_description_format(answer, ok):
         ('def f():\n    """   """', False),
         ('```python\ndef f(:\n    """Invalid Python."""\n```', False),
         ('"""Docstring without a definition."""', False),
+        ("```ts\n/** Adds two numbers. */\nfunction add(a: number, b: number) { return a + b }\n```", True),
+        ("```js\n/**\n * Reads a record.\n */\nexport async function read() {}\n```", True),
+        ("```tsx\n/** Store. */\nexport class Store {}\n```", True),
+        ("```js\nclass A {\n  /** Reads. */\n  read(id) { return id }\n}\n```", True),
+        ("```ts\n/** Adds. */\nconst add = (a: number) => a\n```", True),
+        ("```ts\n/* Adds two numbers. */\nfunction add(a, b) { return a + b }\n```", False),
+        ("```ts\nfunction add(a, b) { return a + b }\n```", False),
+        ("```ts\nfunction add(a, b) { return a + b }\n/** Too late. */\n```", False),
     ],
 )
 def test_docstring_format(answer, ok):

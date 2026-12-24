@@ -11,6 +11,13 @@ JS_FENCE = re.compile(
     r"^ {0,3}```(?:javascript|typescript|js|jsx|ts|tsx)[ \t]*\r?\n(.*?)^ {0,3}```[ \t]*\r?$",
     re.MULTILINE | re.DOTALL,
 )
+# A /** ... */ comment directly above a function, class, arrow function or method.
+JSDOC = re.compile(
+    r"/\*\*(?!/).*?\*/\s*(?:(?:export|default|declare|async|static|public|private|protected|readonly|abstract)\s+)*"
+    r"(?:function\b|class\b|(?:const|let|var)\s+[\w$]+\s*=\s*(?:async\s*)?(?:function\b|\([^)]*\)\s*=>)"
+    r"|[\w$]+\s*\([^)]*\)\s*(?::[^{;]+)?\{)",
+    re.DOTALL,
+)
 # Skip comments and quoted examples before looking for a standalone Jest/Vitest call.
 JS_NON_CODE = re.compile(
     r"""//[^\n]*|/\*.*?(?:\*/|\Z)|"(?:\\.|[^"\\])*"|'(?:\\.|[^'\\])*'|`(?:\\.|[^`\\])*`""", re.DOTALL
@@ -117,7 +124,9 @@ def valid(task: str, s: str, teacher: list[str]) -> bool:
 
 
 def docstring(s: str) -> bool:
-    """Look for a docstring on a function, method, or class."""
+    """Look for a docstring (Python) or JSDoc comment (JS/TS) on a function, method, or class."""
+    if any(JSDOC.search(block) for block in JS_FENCE.findall(s)):
+        return True
     for block in FENCE.findall(s) or [s.strip()]:
         try:
             tree = ast.parse(block)
