@@ -39,6 +39,7 @@ DETECTORS = {
     r"|commit message (?:for|from)\b)",
     "pr-description": rf"{_p}{_verb}\s+{_art}{_adj}(?:pr|pull request) (?:description|body|summary)\b",
     "changelog": rf"{_p}{_verb}\s+{_art}{_adj}changelog entr(?:y|ies)\b{_not_tool}",
+    "release-notes": rf"{_p}{_verb}\s+{_art}{_adj}release notes\b{_not_tool}",
     "docstring": rf"{_p}(?:add|write|generate)\s+(?:(?:a|the|some|missing)\s+)?{_adj}docstrings?\b",
     "unit-test": rf"{_p}(?:write|add|generate|create)\s+(?:(?:a|some|the)\s+)?(?:(?:unit|pytest|jest)\s+)?tests? for\b",
     "lint-fix": rf"{_p}fix\s+(?:(?:the|these|all|this|remaining)\s+)*"
