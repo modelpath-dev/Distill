@@ -11,12 +11,11 @@ JS_FENCE = re.compile(
     r"^ {0,3}```(?:javascript|typescript|js|jsx|ts|tsx)[ \t]*\r?\n(.*?)^ {0,3}```[ \t]*\r?$",
     re.MULTILINE | re.DOTALL,
 )
-# A JSDoc comment that isn't empty, with code right under it. Above an import it's a file header.
-JSDOC = re.compile(r"/\*\*(?!/)(?=[\s*]*[^\s*/])(?:(?!\*/|/\*\*).)*\*/\s*(?!import\b)[\w$@#*\[]", re.DOTALL)
 # Skip comments and quoted examples before looking for a standalone Jest/Vitest call.
 JS_NON_CODE = re.compile(
-    r"""//[^\n]*|/\*.*?(?:\*/|\Z)|"(?:\\.|[^"\\])*"|'(?:\\.|[^'\\])*'|`(?:\\.|[^`\\])*`""", re.DOTALL
+    r"""//[^\n]*|/\*.*?(?:\*/|\Z)|"(?:\\.|[^"\\\n])*"|'(?:\\.|[^'\\\n])*'|`(?:\\.|[^`\\])*`""", re.DOTALL
 )
+JSDOC_TARGET = re.compile(r"\s*(?!import\b)[\w$@#*\[]")
 JS_TEST_CALL = re.compile(
     r"(?:^|[;{])[ \t]*(?:(?:test|describe|it)\.each|(?:it|test)\.only|test|it|describe)\s*\(", re.MULTILINE
 )
@@ -118,9 +117,17 @@ def valid(task: str, s: str, teacher: list[str]) -> bool:
     return generic(s, teacher)
 
 
+def _has_jsdoc(block: str) -> bool:
+    """A /** ... */ comment that says something, right above code. Above an import it's a file header."""
+    return any(
+        m[0].startswith("/**") and m[0].strip("/* \t\r\n") and JSDOC_TARGET.match(block, m.end())
+        for m in JS_NON_CODE.finditer(block)
+    )
+
+
 def docstring(s: str) -> bool:
     """Look for a docstring (Python) or JSDoc comment (JS/TS) on a function, method, or class."""
-    if any(JSDOC.search(block) for block in JS_FENCE.findall(s)):
+    if any(_has_jsdoc(block) for block in JS_FENCE.findall(s)):
         return True
     for block in FENCE.findall(s) or [s.strip()]:
         try:

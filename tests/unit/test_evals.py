@@ -138,6 +138,12 @@ def test_pr_description_format(answer, ok):
         ("```ts\n/** A user. */\nexport interface User { id: string }\n```", True),
         ("```ts\n/** Lists users. */\n@Component({ selector: 'users' })\nexport class Users {}\n```", True),
         ("```js\n/** */\nfunction add(a, b) { return a + b }\n```", False),
+        ('```js\nconst s = "/** Adds. */ function add() {}"\n```', False),
+        ("```js\n// /** Adds. */ function add() {}\n```", False),
+        (
+            "```tsx\nconst A = () => <p>Don't</p>\n\n/** Shows b. */\nconst B = () => <p>Can't</p>\n```",
+            True,
+        ),
         ("```js\n/** Licence: MIT. */\nimport a from 'a'\nfunction add(a, b) { return a + b }\n```", False),
         ("```ts\n/* Adds two numbers. */\nfunction add(a, b) { return a + b }\n```", False),
         ("```ts\nfunction add(a, b) { return a + b }\n```", False),
