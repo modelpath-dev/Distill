@@ -362,6 +362,16 @@ def test_cluster_cant_take_builtin_name(db):
         tasks.rename(db, "cluster-1", "commit-message")
 
 
+def test_name_taken_before_it_was_built_in(db):
+    mine = add(db, anth("<session>x</session>", system="You are naming a coding session"))
+    tasks.group(db, 0.15, fake_embed)
+    with db:
+        db.execute("update tasks set name = 'release-notes'")  # what rename allowed back then
+    new = add(db, anth("Write release notes for v1.2"))
+    tasks.group(db, 0.15, fake_embed)
+    assert names(db) == {mine: "release-notes", new: "release-notes"}
+
+
 def test_group_survives_concurrent_changes(db, tmp_path):
     title = "You are naming a coding session"
     a = add(db, anth("<session>a</session>", system=title))

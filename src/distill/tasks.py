@@ -109,7 +109,10 @@ def _norm(v: np.ndarray) -> np.ndarray:
 
 
 def task_id(db: sqlite3.Connection, tkey: str, name: str, detector: str) -> int:
-    row = db.execute("select id from tasks where key = ?", (tkey,)).fetchone()
+    # by name too: a cluster may have been given this name before it was built in
+    row = db.execute(
+        "select id from tasks where key = ? or name = ? order by key = ? desc", (tkey, name, tkey)
+    ).fetchone()
     if row:
         return row[0]
     return db.execute(
