@@ -14,7 +14,7 @@ JS_FENCE = re.compile(
 # Skip comments and quoted examples before looking for a standalone Jest/Vitest call.
 JS_NON_CODE = re.compile(
     r"""//[^\n]*|/\*.*?(?:\*/|\Z)|"(?:\\.|[^"\\\n])*"|'(?:\\.|[^'\\\n])*'|`(?:\\.|[^`\\])*`"""
-    r"""|/(?:\\.|\[(?:\\.|[^\]\\\n])*\]|[^/\\\[\n])+/""",  # a regex like /[/*]/ doesn't open a comment
+    r"""|/(?:\\.|\[(?:\\.|[^\]\\\n]){,99}\]|[^/\\\[\n])+/""",  # a regex like /[/*]/ doesn't open a comment
     re.DOTALL,
 )
 # What a JSDoc comment can sit on. Above an import or "use strict" it's a file header.
