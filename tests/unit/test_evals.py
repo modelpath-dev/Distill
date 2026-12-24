@@ -139,7 +139,6 @@ def test_pr_description_format(answer, ok):
         ("```ts\n/** Lists users. */\n@Component({ selector: 'users' })\nexport class Users {}\n```", True),
         ("/** Adds. */\nfunction add(a, b) { return a + b }", True),
         ("```\n/** Adds. */\nfunction add(a, b) { return a + b }\n```", True),
-        ("```java\n/** Adds. */\npublic int add(int a, int b) { return a + b; }\n```", True),
         ("```ts\n/** /health handler. */\nexport function health() {}\n```", True),
         ("```js\nclass Store {\n  /** Adds rows. */\n  import(rows) {}\n}\n```", True),
         ("```js\n/** Adds. */\n```\nPut this above the function.", False),

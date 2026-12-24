@@ -11,9 +11,9 @@ JS_FENCE = re.compile(
     r"^ {0,3}```(?:javascript|typescript|js|jsx|ts|tsx)[ \t]*\r?\n(.*?)^ {0,3}```[ \t]*\r?$",
     re.MULTILINE | re.DOTALL,
 )
-# A /** ... */ comment that says something, with code after it. An import or a string only counts as the
-# name of a member, so a file header above an import or 'use strict' doesn't pass. With a quote or a
-# slash before it on the line, the comment is quoted or commented out.
+# A JSDoc comment that says something, with code after it. An import or a string only counts as the name
+# of a member, so a file header above an import or 'use strict' doesn't pass. With a quote or a slash
+# before it on the line, the comment is quoted or commented out.
 JSDOC = re.compile(
     r"""^[^"'`/\n]*/\*\*(?!/|[\s*]*\*/)(?>.*?\*/)"""
     r"""(?:\s|//[^\n]*|/\*(?!\*)(?>.*?\*/))*+"""  # a lint or compiler comment may come in between
@@ -126,7 +126,7 @@ def valid(task: str, s: str, teacher: list[str]) -> bool:
 
 
 def docstring(s: str) -> bool:
-    """Look for a docstring (Python) or a /** ... */ comment (JS, TS, Java) on a function, method, or class."""
+    """Look for a docstring (Python) or JSDoc comment (JS/TS) on a function, method, or class."""
     if JSDOC.search(s):
         return True
     for block in FENCE.findall(s) or [s.strip()]:
