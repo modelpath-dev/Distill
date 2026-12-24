@@ -52,7 +52,11 @@ def usage(resp: dict) -> tuple[int | None, int | None]:
     u = resp.get("usage")
     if not isinstance(u, dict):
         return None, None
-    return u.get("input_tokens", u.get("prompt_tokens")), u.get("output_tokens", u.get("completion_tokens"))
+    tin = u.get("input_tokens", u.get("prompt_tokens"))
+    if tin is not None:
+        # Anthropic counts cached input apart from input_tokens; OpenAI's count already includes it
+        tin += (u.get("cache_creation_input_tokens") or 0) + (u.get("cache_read_input_tokens") or 0)
+    return tin, u.get("output_tokens", u.get("completion_tokens"))
 
 
 def record(db_path, source: str, req: dict, resp: dict, ms: int, prune: int | None = None) -> None:

@@ -44,6 +44,12 @@ def _state(db, r, need: int) -> tuple[str, str]:
     return match, "ready to train"
 
 
+def _tokens(rows) -> str:
+    """Input and output tokens of the rows; requests without counts are left out."""
+    sums = [[r[c] for r in rows if r[c] is not None] for c in ("tokens_in", "tokens_out")]
+    return " / ".join(f"{sum(s):,}" if s else "—" for s in sums) if any(sums) else "—"
+
+
 def _json_task(db, row) -> dict:
     latest = evals.latest(db, row["id"])
     return {
@@ -52,6 +58,8 @@ def _json_task(db, row) -> dict:
         "detector": row["detector"],
         "status": row["status"],
         "example_count": row["n"],
+        "tokens_in": row["tokens_in"],
+        "tokens_out": row["tokens_out"],
         "latest_match_score": latest["match_score"] if latest is not None else None,
     }
 
@@ -68,7 +76,9 @@ def status(
             tasks.group(db, cfg.holdout_fraction)
         total, first = db.execute("select count(*), min(ts) from captures").fetchone()
         rows = db.execute(
-            "select t.id, t.name, t.detector, t.status, count(c.id) n from tasks t join captures c on c.task_id = t.id "
+            "select t.id, t.name, t.detector, t.status, count(c.id) n, "
+            "sum(c.tokens_in) tokens_in, sum(c.tokens_out) tokens_out "
+            "from tasks t join captures c on c.task_id = t.id "
             "group by t.id order by t.name = 'other', n desc"
         ).fetchall()
         if json_output:
@@ -87,7 +97,7 @@ def status(
         out.print(f"Captured: {total:,} tasks over {days} days · model: {cfg.model} ({cfg.precision})\n")
 
         t = Table(box=None)
-        for col in ("Task type", "Examples", "Match", "Status"):
+        for col in ("Task type", "Examples", "Tokens (in / out)", "Match", "Status"):
             t.add_column(col)
         small = [r for r in rows if r["detector"] == "cluster" and r["n"] < MIN_SHOWN]
         for r in rows:
@@ -98,10 +108,14 @@ def status(
                 name += f'  (e.g. "{_example(db, r["id"])}")'
             elif r["name"] == tasks.OTHER:
                 name += " (complex)"
-            t.add_row(name, str(r["n"]), *_state(db, r, cfg.min_examples))
+            t.add_row(name, str(r["n"]), _tokens([r]), *_state(db, r, cfg.min_examples))
         if small:
             t.add_row(
-                f"unsorted ({len(small)} small clusters)", str(sum(r["n"] for r in small)), "—", "collecting"
+                f"unsorted ({len(small)} small clusters)",
+                str(sum(r["n"] for r in small)),
+                _tokens(small),
+                "—",
+                "collecting",
             )
         out.print(t)
     finally:

@@ -135,7 +135,8 @@ distill status
 ```
 
 Groups what's been captured into task types and shows how many examples each
-has. Common chores (commit messages, PR descriptions, changelog entries, release notes,
+has and how many input and output tokens they used, cached input included.
+Common chores (commit messages, PR descriptions, changelog entries, release notes,
 docstrings, type hints, unit tests, lint fixes, explanations) are detected directly.
 A small local embedding model groups the remaining tasks as `cluster-N` until you name one with
 `distill tasks rename cluster-N <name>`. Steps of multi-step agent sessions
@@ -257,15 +258,16 @@ one small cluster and one evaluated task might return
   "model": "qwen3-4b",
   "precision": "4bit",
   "tasks": [
-    {"id": 1, "name": "commit-message", "detector": "builtin", "status": "ready", "example_count": 120, "latest_match_score": 0.91},
-    {"id": 2, "name": "cluster-1", "detector": "cluster", "status": "collecting", "example_count": 1, "latest_match_score": null}
+    {"id": 1, "name": "commit-message", "detector": "builtin", "status": "ready", "example_count": 120, "tokens_in": 1944480, "tokens_out": 10800, "latest_match_score": 0.91},
+    {"id": 2, "name": "cluster-1", "detector": "cluster", "status": "collecting", "example_count": 1, "tokens_in": null, "tokens_out": null, "latest_match_score": null}
   ]
 }
 ```
 
 Each task has its stored status and latest numeric match score, or `null`
-before evaluation. Small clusters get separate entries even when the table
-groups them under `unsorted`. An empty store returns `"total_captured": 0`
+before evaluation. `tokens_in` and `tokens_out` add up the requests that
+reported token counts, or are `null` if none did. Small clusters get separate
+entries even when the table groups them under `unsorted`. An empty store returns `"total_captured": 0`
 and `"tasks": []`. The output omits prompts, responses and example snippets.
 Progress messages go to stderr.
 

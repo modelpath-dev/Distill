@@ -351,6 +351,40 @@ def test_status_cli(tmp_path, monkeypatch):
     assert "stays on claude-opus-5-5" in lines["other"]
 
 
+def test_status_shows_tokens_per_task(tmp_path, monkeypatch):
+    monkeypatch.setenv("DISTILL_HOME", str(tmp_path))
+    monkeypatch.setattr(tasks, "embed", fake_embed)
+    config.save(config.Config())
+    db = store.connect()
+    counts = {
+        add(db, anth("Write a commit message")): (16_204, 9),
+        add(db, anth("Write a commit message for this")): (1_000, 1_000),
+        add(db, anth("Write a commit message for that")): (None, None),
+        add(db, anth("Explain this")): (None, None),
+        add(db, anth("first", system="bash command prefix")): (20, 2),
+        add(db, anth("second", system="summarize the conversation")): (30, None),
+    }
+    for cid, (tin, tout) in counts.items():
+        db.execute("update captures set tokens_in = ?, tokens_out = ? where id = ?", (tin, tout, cid))
+    db.commit()
+    db.close()
+    result = CliRunner().invoke(app, ["status", "--json"])
+    assert result.exit_code == 0, result.output
+    assert {t["name"]: (t["tokens_in"], t["tokens_out"]) for t in json.loads(result.stdout)["tasks"]} == {
+        "commit-message": (17_204, 1_009),
+        "explain": (None, None),
+        "cluster-1": (20, 2),
+        "cluster-2": (30, None),
+    }
+    r = CliRunner().invoke(app, ["status"], env={"COLUMNS": "120"})
+    assert r.exit_code == 0, r.output
+    lines = {ln.split()[0]: " ".join(ln.split()) for ln in r.output.splitlines() if ln.strip()}
+    assert "Tokens (in / out)" in lines["Task"]
+    assert lines["commit-message"].startswith("commit-message 3 17,204 / 1,009 —")
+    assert lines["explain"].startswith("explain 1 — —")
+    assert "2 50 / 2 — collecting" in lines["unsorted"]
+
+
 def test_status_json_empty(tmp_path, monkeypatch):
     monkeypatch.setenv("DISTILL_HOME", str(tmp_path))
     config.save(config.Config(model="test-model", precision="8bit"))
@@ -425,6 +459,8 @@ def test_status_json_reports_stored_status_and_latest_score(tmp_path, monkeypatc
             "detector": "builtin",
             "status": "training",
             "example_count": 1,
+            "tokens_in": None,
+            "tokens_out": None,
             "latest_match_score": score,
         }
     ]
