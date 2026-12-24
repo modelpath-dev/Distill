@@ -109,7 +109,8 @@ def _norm(v: np.ndarray) -> np.ndarray:
 
 
 def task_id(db: sqlite3.Connection, tkey: str, name: str, detector: str) -> int:
-    # by name too: a cluster may have been given this name before it was built in
+    # by name too: someone may have renamed a cluster to this before it was built in. Theirs stays,
+    # with its captures and its model, and gets the new requests
     row = db.execute(
         "select id from tasks where key = ? or name = ? order by key = ? desc", (tkey, name, tkey)
     ).fetchone()
