@@ -37,9 +37,9 @@ _not_tool = r"(?![^\S\r\n]+(?:parser|validator|linter|generator)s?\b)"
 DETECTORS = {
     "commit-message": rf"{_p}(?:{_verb}\s+{_art}{_adj}commit (?:message|msg)\b{_not_tool}"
     r"|commit message (?:for|from)\b)",
-    "pr-description": rf"{_p}{_verb}\s+{_art}{_adj}(?:pr|pull request) (?:description|body|summary)\b",
+    "pr-description": rf"{_p}{_verb}\s+{_art}{_adj}(?:pr|pull request) (?:description|body|summary)\b{_not_tool}",
     "changelog": rf"{_p}{_verb}\s+{_art}{_adj}changelog entr(?:y|ies)\b{_not_tool}",
-    "docstring": rf"{_p}(?:add|write|generate)\s+(?:(?:a|the|some|missing)\s+)?{_adj}docstrings?\b",
+    "docstring": rf"{_p}(?:add|write|generate)\s+(?:(?:a|the|some|missing)\s+)?{_adj}docstrings?\b{_not_tool}",
     "unit-test": rf"{_p}(?:write|add|generate|create)\s+(?:(?:a|some|the)\s+)?(?:(?:unit|pytest|jest)\s+)?tests? for\b",
     "lint-fix": rf"{_p}fix\s+(?:(?:the|these|all|this|remaining)\s+)*"
     r"(?:lint|linter|ruff|eslint|flake8|mypy|pyright|tsc|type) (?:errors?|warnings?|issues?)\b",

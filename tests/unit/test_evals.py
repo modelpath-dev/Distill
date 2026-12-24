@@ -79,6 +79,8 @@ def test_commit_message_format(s, ok):
         ("```js\ntest.each([[1, 2, 3]])('adds %i and %i', (a, b, total) => {})\n```", True),
         ("```ts\ndescribe.each([1, 2])('value %i', (value) => {})\n```", True),
         ("```js\nit.only('adds', () => { expect(1 + 2).toBe(3) })\n```", True),
+        ("```js\nit.each([[1, 2, 3]])('adds %i and %i', (a, b, total) => {})\n```", True),
+        ("```ts\ntest.only('adds', () => { expect(1 + 2).toBe(3) })\n```", True),
         ("```ts\nconst x = 1\n```", False),
         ("```js\nlatest()\n```", False),
         ("```js\n/abc/.test(value)\n```", False),
