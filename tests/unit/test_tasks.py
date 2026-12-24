@@ -24,6 +24,8 @@ LABELLED = [
     ("Write a changelog entry for this", "changelog"),
     ("Could you draft a brief changelog entry for the fix?", "changelog"),
     ("Generate the changelog entries from these commits", "changelog"),
+    ("Write release notes for v1.2", "release-notes"),
+    ("Draft the release notes from these commits", "release-notes"),
     ("Add docstrings to every public function in utils.py", "docstring"),
     ("write a docstring for this function", "docstring"),
     ("Write unit tests for parse_date", "unit-test"),
@@ -57,6 +59,8 @@ LABELLED = [
     ("Generate a docstring validator", None),
     ("Write a PR description generator", None),
     ("Create a pull request summary parser", None),
+    ("Write a release notes generator", None),
+    ("Check the release notes for typos", None),
     ("Write a commit message for the parser fix", "commit-message"),
     ("Don't write a commit message, just stage it", None),
     ("never add docstrings here", None),
@@ -360,6 +364,16 @@ def test_cluster_cant_take_builtin_name(db):
     tasks.group(db, 0.15, fake_embed)
     with pytest.raises(ValueError, match="reserved"):
         tasks.rename(db, "cluster-1", "commit-message")
+
+
+def test_name_taken_before_it_was_built_in(db):
+    mine = add(db, anth("<session>x</session>", system="You are naming a coding session"))
+    tasks.group(db, 0.15, fake_embed)
+    with db:
+        db.execute("update tasks set name = 'release-notes'")  # what rename allowed back then
+    new = add(db, anth("Write release notes for v1.2"))
+    tasks.group(db, 0.15, fake_embed)
+    assert names(db) == {mine: "release-notes", new: "release-notes"}
 
 
 def test_group_survives_concurrent_changes(db, tmp_path):

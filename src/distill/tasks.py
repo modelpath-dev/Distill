@@ -39,6 +39,7 @@ DETECTORS = {
     r"|commit message (?:for|from)\b)",
     "pr-description": rf"{_p}{_verb}\s+{_art}{_adj}(?:pr|pull request) (?:description|body|summary)\b{_not_tool}",
     "changelog": rf"{_p}{_verb}\s+{_art}{_adj}changelog entr(?:y|ies)\b{_not_tool}",
+    "release-notes": rf"{_p}{_verb}\s+{_art}{_adj}release notes\b{_not_tool}",
     "docstring": rf"{_p}(?:add|write|generate)\s+(?:(?:a|the|some|missing)\s+)?{_adj}docstrings?\b{_not_tool}",
     "unit-test": rf"{_p}(?:write|add|generate|create)\s+(?:(?:a|some|the)\s+)?(?:(?:unit|pytest|jest)\s+)?tests? for\b",
     "lint-fix": rf"{_p}fix\s+(?:(?:the|these|all|this|remaining)\s+)*"
@@ -108,7 +109,11 @@ def _norm(v: np.ndarray) -> np.ndarray:
 
 
 def task_id(db: sqlite3.Connection, tkey: str, name: str, detector: str) -> int:
-    row = db.execute("select id from tasks where key = ?", (tkey,)).fetchone()
+    # by name too: someone may have renamed a cluster to this before it was built in. Theirs stays,
+    # with its captures and its model, and gets the new requests
+    row = db.execute(
+        "select id from tasks where key = ? or name = ? order by key = ? desc", (tkey, name, tkey)
+    ).fetchone()
     if row:
         return row[0]
     return db.execute(
