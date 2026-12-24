@@ -61,6 +61,14 @@ LABELLED = [
     ("Fix everything except lint errors", None),
     ("add missing docstrings", "docstring"),
     ("fix all remaining mypy errors", "lint-fix"),
+    ("Write release notes for this version", "release-notes"),
+    ("Generate concise release notes", "release-notes"),
+    ("Draft release notes for the latest changes", "release-notes"),
+    ("Create a release summary for v1.2.0", "release-notes"),
+    ("Explain how release notes are generated", "explain"),
+    ("Write a release notes parser in Python", None),
+    ("Write a release notes generator", None),
+    ("Add tests for the release notes generator", "unit-test"),
 ]
 
 

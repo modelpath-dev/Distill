@@ -44,6 +44,10 @@ DETECTORS = {
     "lint-fix": rf"{_p}fix\s+(?:(?:the|these|all|this|remaining)\s+)*"
     r"(?:lint|linter|ruff|eslint|flake8|mypy|pyright|tsc|type) (?:errors?|warnings?|issues?)\b",
     "explain": rf"{_p}(?:explain|summari[sz]e)\b|{_p}what does (?:this|the following) (?:code|function|file|snippet)\b",
+
+   "release-notes": rf"{_p}(?:{_verb}\s+{_art}{_adj}"
+    rf"(?:release notes|release note|release summary)\b{_not_tool}"
+    r"|release notes? (?:for|from)\b)",
 }
 DETECTORS = {k: re.compile(v, re.IGNORECASE | re.MULTILINE) for k, v in DETECTORS.items()}
 RESERVED = {OTHER, "unsorted", *DETECTORS}
