@@ -16,7 +16,7 @@ JS_NON_CODE = re.compile(
     r"""//[^\n]*|/\*.*?(?:\*/|\Z)|"(?:\\.|[^"\\])*"|'(?:\\.|[^'\\])*'|`(?:\\.|[^`\\])*`""", re.DOTALL
 )
 JS_TEST_CALL = re.compile(
-    r"(?:^|[;{])[ \t]*(?:(?:test|describe)\.each|it\.only|test|it|describe)\s*\(", re.MULTILINE
+    r"(?:^|[;{])[ \t]*(?:(?:test|describe|it)\.each|(?:it|test)\.only|test|it|describe)\s*\(", re.MULTILINE
 )
 # a line that starts a new markdown block (list, heading, quote, fence, rule)
 BLOCK = re.compile(r" {0,3}(?:[-*+]\s|\d+[.)]\s|#|>|```|~~~|(?:\*[ \t]*){3,}$|(?:_[ \t]*){3,}$)")
