@@ -38,6 +38,7 @@ LABELLED = [
     ("Write vitest tests for the slug helper", "unit-test"),
     ("Write a unit test that covers the empty cart", "unit-test"),
     ("Add tests covering the retry path", "unit-test"),
+    ("Add tests that cover the retry path", "unit-test"),
     ("Add tests to cover the missing file case", "unit-test"),
     ("Add tests to CI", None),
     ("Write a test cover page", None),
