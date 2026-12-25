@@ -40,7 +40,7 @@ def wait_up(port: int, secs: float = 30) -> bool:
     end = time.monotonic() + secs
     while time.monotonic() < end:
         try:
-            if httpx.get(f"http://127.0.0.1:{port}/distill/health", timeout=1).status_code == 200:
+            if httpx.get(f"http://127.0.0.1:{port}/distill/health", timeout=1, trust_env=False).status_code == 200:
                 return True
         except httpx.HTTPError:
             pass
