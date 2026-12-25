@@ -13,11 +13,11 @@ Prec = Literal["4bit", "8bit"] | None
 
 def table(mem_gb: float, prec: str) -> Table:
     t = Table(box=None)
-    for col in ("", "Model", f"Size ({prec})", "Fits?", "Good for"):
+    for col in ("", "Model Key", f"Size ({prec})", "Fits?", "Good for"):
         t.add_column(col)
     for i, m in enumerate(models.CATALOG, 1):
         ok = "yes" if models.fits(m, prec, mem_gb) else "no"
-        t.add_row(f"{i})", m.name, f"~{m.sizes[prec]} GB", ok, m.note)
+        t.add_row(f"{i})", m.key, f"~{m.sizes[prec]} GB", ok, m.note)
     t.add_row(f"{len(models.CATALOG) + 1})", "Custom", "", "", "any Hugging Face model")
     return t
 
