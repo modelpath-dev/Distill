@@ -299,6 +299,32 @@ for task in json.load(sys.stdin)["tasks"]:
 '
 ```
 
+### Find models that fit before initialization
+
+`distill model list --json` returns an array of catalog entries without
+downloading model weights or requiring `distill init`. Use Python's standard
+library to print the model keys and estimated download sizes for the entries
+that fit this machine:
+
+```sh
+distill model list --precision 4bit --json | python -c '
+import json, sys
+
+models = [model for model in json.load(sys.stdin) if model["fits"]]
+if not models:
+    print("No models fit this memory estimate.")
+for model in models:
+    print(model["key"], model["size_gb"], "GB")
+'
+```
+
+Change `--precision 4bit` to `--precision 8bit` to compare estimated sizes and fit.
+The example also handles an empty array or a catalog with no fitting models.
+`size_gb` is the estimated download size, not the training memory requirement.
+The `fits` flag uses a rough training-memory budget (three times the weight
+size plus 4 GB for the OS); actual memory use can vary. A fitting model is a
+candidate, not a guarantee that training will succeed.
+
 ## Privacy
 
 Secrets are replaced with `<SECRET_n>` before anything is written, using the
