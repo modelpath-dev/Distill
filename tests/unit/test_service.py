@@ -200,19 +200,106 @@ def test_systemd_keeps_custom_unit(tmp_path, monkeypatch):
     assert path.read_text() == "[Service]\nExecStart=/usr/bin/custom\n"
 
 
-def test_linux_start_runs_capture_without_scheduling_training(monkeypatch, capsys):
+@pytest.fixture
+def trainer_units(tmp_path, monkeypatch):
+    monkeypatch.setattr(service.platform, "system", lambda: "Linux")
+    monkeypatch.setattr(service.sys, "executable", "/opt/100% Distill/bin/python")
+    monkeypatch.setenv("XDG_CONFIG_HOME", str(tmp_path / "config"))
+    monkeypatch.setenv("DISTILL_HOME", str(tmp_path / "capture % data"))
+    monkeypatch.setattr(service, "_load", lambda *a, **k: pytest.fail("launchd used on Linux"))
+    commands = []
+    monkeypatch.setattr(service, "_systemctl", lambda *args: commands.append(args))
+    path = tmp_path / "config/systemd/user"
+    return path, commands, tmp_path
+
+
+def test_systemd_trainer_installs_and_removes_hourly_timer(trainer_units):
+    root, commands, tmp_path = trainer_units
+    timer = root / "dev.distill.train.timer"
+    job = root / "dev.distill.train.service"
+    assert service.install_trainer() == timer
+    contents = job.read_text()
+    assert "Type=oneshot\n" in contents
+    assert 'ExecStart=:"/opt/100%% Distill/bin/python" -m distill train --auto\n' in contents
+    assert "Environment=" + json.dumps(f"DISTILL_HOME={tmp_path / 'capture %% data'}") in contents
+    assert "Nice=10\n" in contents
+    assert "OnActiveSec=1h\n" in timer.read_text()
+    assert "OnUnitActiveSec=1h\n" in timer.read_text()
+    assert "WantedBy=timers.target\n" in timer.read_text()
+    assert service.install_trainer() == timer
+    service.uninstall(service.TRAINER)
+    service.uninstall(service.TRAINER)  # already absent
+    assert not timer.exists() and not job.exists()
+    install = [
+        ("show-environment",),
+        ("daemon-reload",),
+        ("enable", timer.name),
+        ("restart", timer.name),
+    ]
+    assert commands == install * 2 + [
+        ("disable", "--now", timer.name),
+        ("stop", job.name),
+        ("daemon-reload",),
+    ]
+
+
+@pytest.mark.parametrize("foreign", ["dev.distill.train.timer", "dev.distill.train.service"])
+def test_systemd_trainer_does_not_touch_foreign_units(trainer_units, foreign):
+    root, commands, _ = trainer_units
+    root.mkdir(parents=True)
+    path = root / foreign
+    path.write_text("# custom unit\n")
+    with pytest.raises(RuntimeError, match="already exists"):
+        service.install_trainer()
+    with pytest.raises(RuntimeError, match="already exists"):
+        service.uninstall(service.TRAINER)
+    assert list(root.iterdir()) == [path]
+    assert path.read_text() == "# custom unit\n"
+    assert not commands
+
+
+@pytest.mark.parametrize("schedule", ["nightly", "weekly", "manual"])
+def test_linux_start_schedules_and_stop_cleans_training(trainer_units, monkeypatch, schedule):
+    from typer.testing import CliRunner
+
     from distill import config
+    from distill.cli import app
     from distill.cli import service as cli
 
-    monkeypatch.setattr(service.platform, "system", lambda: "Linux")
-    monkeypatch.setattr(config, "load", lambda: config.Config(capture=[], proxy_port=8888))
-    ports = []
-    monkeypatch.setattr(service, "install", ports.append)
+    root, commands, _ = trainer_units
+    cfg = config.Config(capture=[], proxy_port=8888, train_schedule=schedule)
+    monkeypatch.setattr(config, "load", lambda: cfg)
     monkeypatch.setattr(cli, "wait_up", lambda port: port == 8888)
-    monkeypatch.setattr(service, "install_trainer", lambda: pytest.fail("trainer started on Linux"))
-    cli.start(foreground=False, yes=True)
-    assert ports == [8888]
-    assert "capture proxy running on http://localhost:8888" in capsys.readouterr().out
+    # Manual must remove the timer that an earlier start created.
+    if schedule == "manual":
+        service.install_trainer()
+        commands.clear()
+
+    runner = CliRunner()
+    result = runner.invoke(app, ["start", "--yes"])
+    assert result.exit_code == 0, result.output
+    assert "capture proxy running on http://localhost:8888" in result.output
+    proxy = root / service.SYSTEMD_UNIT
+    timer = root / service.SYSTEMD_TRAIN_TIMER
+    job = root / service.SYSTEMD_TRAIN_UNIT
+    assert proxy.exists()
+    if schedule == "manual":
+        assert not timer.exists() and not job.exists()
+        assert ("disable", "--now", timer.name) in commands
+        assert ("stop", job.name) in commands
+        assert "training scheduled" not in result.output
+    else:
+        assert timer.exists() and job.exists()
+        assert ("enable", timer.name) in commands
+        assert ("restart", timer.name) in commands
+        assert f"training scheduled {schedule}" in result.output
+
+    result = runner.invoke(app, ["stop", "--keep-config"])
+    assert result.exit_code == 0, result.output
+    assert not proxy.exists() and not timer.exists() and not job.exists()
+    assert ("disable", "--now", proxy.name) in commands
+    assert ("disable", "--now", timer.name) in commands
+    assert ("stop", job.name) in commands
 
 
 @pytest.fixture
