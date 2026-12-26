@@ -1,4 +1,3 @@
-import contextlib
 import platform
 import sqlite3
 import time
@@ -81,10 +80,7 @@ def start(
         out.print(f"[red]proxy didn't come up; see {logs}[/red]")
         raise typer.Exit(1)
     out.print(f"capture proxy running on http://localhost:{port}")
-    if system == "Linux":
-        if cfg.train_schedule != "manual":
-            out.print("Scheduled training is available on macOS.")
-    elif cfg.train_schedule != "manual":
+    if cfg.train_schedule != "manual":
         try:
             service.install_trainer()
         except RuntimeError as e:
@@ -92,8 +88,7 @@ def start(
         else:
             out.print(f"training scheduled {cfg.train_schedule} ({cfg.train_when.replace('_', ' ')})")
     else:
-        with contextlib.suppress(RuntimeError):  # one left from an earlier schedule
-            service.uninstall(service.TRAINER)
+        _remove_trainer()  # one left from an earlier schedule
 
     if not cfg.apps and not yes:
         cfg.apps = ask_apps()
@@ -142,6 +137,15 @@ def start(
             out.print(f"  {ln}")
 
 
+def _remove_trainer() -> None:
+    try:
+        service.uninstall(service.TRAINER)
+    except RuntimeError as e:
+        if platform.system() == "Linux":
+            out.print(f"[red]trainer: {e}[/red]")
+        # launchd reports an error even when the job is already absent.
+
+
 def stop(
     keep_config: bool = typer.Option(
         False, "--keep-config", help="Leave shell and Codex config pointing here"
@@ -153,8 +157,7 @@ def stop(
         out.print("proxy stopped")
     except RuntimeError as e:
         out.print(f"proxy: {e}")
-    with contextlib.suppress(RuntimeError):
-        service.uninstall(service.TRAINER)
+    _remove_trainer()
     if keep_config:
         return
     steps = [

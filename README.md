@@ -117,7 +117,7 @@ the `mlx` extra and run `distill start` from a session with a systemd user manag
 It enables `dev.distill.proxy.service` for your account. Use
 `journalctl --user -u dev.distill.proxy.service` to view the proxy logs.
 If your Linux session has no systemd user manager, use
-`distill start --foreground`. Scheduled training is currently available on macOS.
+`distill start --foreground`.
 
 `init` asks where you code besides the terminal. Claude Code reads its settings
 file wherever it runs, so it's captured in the terminal, the VS Code, Cursor and
@@ -161,7 +161,17 @@ used for testing. The same input always lands on the same side. Adapters are sav
 Without a task name it trains every task with at least `min_examples` examples.
 `distill start` also schedules this (`train_schedule`: weekly, nightly or manual).
 On `manual` nothing trains or tests on its own; run `distill train` yourself.
-By default scheduled training only runs when the Mac is idle and plugged in.
+On macOS this uses launchd; on Linux, `distill start` enables an hourly systemd
+user timer, `dev.distill.train.timer`. The timer runs the due check, not training
+unconditionally. After changing to `manual`, run `distill start` again to remove
+the timer; `distill stop` also removes it and stops its training service.
+Read Linux training logs with `journalctl --user -u dev.distill.train.service`.
+By default scheduled training only runs when the machine has been idle for at
+least 10 minutes and is plugged in. On Linux this uses logind's system-wide
+idle hint and sysfs power supplies; a confirmed battery-free desktop counts as
+plugged in. Training waits if either check is unavailable or uncertain.
+On systems that cannot report idle reliably, use manual training or set
+`train_when: always` to explicitly opt out of both checks.
 
 On an M-series Mac, training Qwen3 4B (4-bit) on ~120 examples takes about
 5 minutes and peaks under 5 GB of memory.
