@@ -2,6 +2,8 @@
 
 Bug reports, ideas and pull requests are welcome.
 
+If you’ve found Distill useful, you can also [star the repository](https://github.com/modelpath-dev/Distill) to help others find it.
+
 ## Pick a first task
 
 Start with an [unassigned good first issue](https://github.com/modelpath-dev/Distill/issues?q=is%3Aissue%20is%3Aopen%20no%3Aassignee%20label%3A%22good%20first%20issue%22).

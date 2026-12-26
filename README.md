@@ -4,6 +4,7 @@
 [![release](https://img.shields.io/github/v/release/modelpath-dev/Distill)](https://github.com/modelpath-dev/Distill/releases)
 [![license](https://img.shields.io/badge/license-Apache--2.0-blue)](LICENSE)
 [![good first issues](https://img.shields.io/github/issues/modelpath-dev/Distill/good%20first%20issue?label=good%20first%20issues&color=7057ff)](https://github.com/modelpath-dev/Distill/labels/good%20first%20issue)
+[![GitHub stars for Distill](https://img.shields.io/github/stars/modelpath-dev/Distill?style=social)](https://github.com/modelpath-dev/Distill)
 
 **Train a small local model on the tasks you keep sending to Claude Code and
 Codex, and switch over once it passes the test.**
@@ -52,6 +53,8 @@ are too close to call, and the last row is a miss. Read the message before you c
 
 Here are [all 43 answers](docs/vue-commits.md), and you can
 [try it on your own repo](#train-on-your-git-history).
+
+> ⭐ **Found this project useful?** [Star Distill on GitHub](https://github.com/modelpath-dev/Distill) to help more developers discover it.
 
 ## Quick start
 
