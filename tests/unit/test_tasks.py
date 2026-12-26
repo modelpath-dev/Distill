@@ -415,6 +415,27 @@ def test_status_singular_and_plural_counts(tmp_path, monkeypatch, captures, days
     assert r.output.splitlines()[0] == f"{line} · model: test-model (8bit)"
 
 
+@pytest.mark.parametrize(
+    ("systems", "label"),
+    [
+        (["bash command prefix"], "1 small cluster"),
+        (["bash command prefix"] * 2, "1 small cluster"),
+        (["bash command prefix", "summarize the conversation"], "2 small clusters"),
+    ],
+)
+def test_status_unsorted_cluster_count(tmp_path, monkeypatch, systems, label):
+    monkeypatch.setenv("DISTILL_HOME", str(tmp_path))
+    monkeypatch.setattr(tasks, "embed", fake_embed)
+    config.save(config.Config())
+    db = store.connect()
+    for i, system in enumerate(systems):
+        add(db, anth(f"request {i}", system=system))
+    db.close()
+    r = CliRunner().invoke(app, ["status"], env={"COLUMNS": "120"})
+    assert r.exit_code == 0, r.output
+    assert f"unsorted ({label}) {len(systems)} " in " ".join(r.output.split())
+
+
 def test_status_shows_tokens_per_task(tmp_path, monkeypatch):
     monkeypatch.setenv("DISTILL_HOME", str(tmp_path))
     monkeypatch.setattr(tasks, "embed", fake_embed)

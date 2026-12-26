@@ -114,8 +114,9 @@ def status(
                 name += " (complex)"
             t.add_row(name, str(r["n"]), _tokens([r]), *_state(db, r, cfg.min_examples))
         if small:
+            cluster_word = "cluster" if len(small) == 1 else "clusters"
             t.add_row(
-                f"unsorted ({len(small)} small clusters)",
+                f"unsorted ({len(small)} small {cluster_word})",
                 str(sum(r["n"] for r in small)),
                 _tokens(small),
                 "—",
