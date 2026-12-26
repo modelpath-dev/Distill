@@ -1,3 +1,5 @@
+import json
+
 import pytest
 from typer.testing import CliRunner
 
@@ -119,6 +121,32 @@ def test_bad_precision(env):
     assert r.exit_code == 2
     assert "3bit" in r.output
     assert run(app, ["model", "list", "--precision", "3bit"]).exit_code == 2
+
+
+def test_model_list_json(env):
+    r = run(app, ["model", "list", "--json"])
+    assert r.exit_code == 0, r.output
+    rows = json.loads(r.output)
+    assert all(set(row) == {"key", "name", "precision", "size_gb", "fits"} for row in rows)
+    assert [row["key"] for row in rows] == [m.key for m in models.CATALOG]
+    assert [row["name"] for row in rows] == [m.name for m in models.CATALOG]
+    assert [row["precision"] for row in rows] == ["4bit"] * len(models.CATALOG)
+    assert [row["size_gb"] for row in rows] == [m.sizes["4bit"] for m in models.CATALOG]
+    assert [row["fits"] for row in rows] == [models.fits(m, "4bit", 16) for m in models.CATALOG]
+    assert not config.path().exists()
+    assert env == []
+
+
+def test_model_list_json_precision(env):
+    r = run(app, ["model", "list", "--json", "--precision", "8bit"])
+    assert r.exit_code == 0, r.output
+    rows = json.loads(r.output)
+    assert [row["precision"] for row in rows] == ["8bit"] * len(models.CATALOG)
+    assert [row["size_gb"] for row in rows] == [m.sizes["8bit"] for m in models.CATALOG]
+    assert [row["fits"] for row in rows] == [models.fits(m, "8bit", 16) for m in models.CATALOG]
+    assert "Custom" not in r.output
+    assert not config.path().exists()
+    assert env == []
 
 
 def test_model_set_too_big(env, monkeypatch):

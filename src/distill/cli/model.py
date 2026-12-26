@@ -1,4 +1,5 @@
-from typing import Literal
+import json
+from typing import Annotated, Literal
 
 import typer
 from rich.console import Console
@@ -23,7 +24,10 @@ def table(mem_gb: float, prec: str) -> Table:
 
 
 @app.command("list")
-def ls(precision: Prec = typer.Option(None, help="Default: from config")) -> None:
+def ls(
+    precision: Prec = typer.Option(None, help="Default: from config"),
+    json_output: Annotated[bool, typer.Option("--json", help="Print the catalog as JSON.")] = False,
+) -> None:
     """Show models and whether they fit this machine."""
     prec = precision
     if prec is None:
@@ -31,7 +35,24 @@ def ls(precision: Prec = typer.Option(None, help="Default: from config")) -> Non
             prec = config.load().precision
         except config.MissingConfigError:
             prec = "4bit"
-    out.print(table(hw.detect().mem_gb, prec))
+    mem_gb = hw.detect().mem_gb
+    if json_output:
+        print(
+            json.dumps(
+                [
+                    {
+                        "key": m.key,
+                        "name": m.name,
+                        "precision": prec,
+                        "size_gb": m.sizes[prec],
+                        "fits": models.fits(m, prec, mem_gb),
+                    }
+                    for m in models.CATALOG
+                ]
+            )
+        )
+        return
+    out.print(table(mem_gb, prec))
 
 
 @app.command("set")

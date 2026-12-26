@@ -230,7 +230,7 @@ hook does nothing.
 | Command | What it does |
 |---|---|
 | `distill init` | Detect hardware, pick a model, download it, write config |
-| `distill model list` | Show models and whether they fit this machine |
+| `distill model list [--json]` | Show models and whether they fit this machine |
 | `distill model set <key>` | Switch model (catalog key or `org/repo`) |
 | `distill start` | Start the capture proxy and hook up Claude Code / Codex |
 | `distill stop` | Stop the proxy and restore their config |
