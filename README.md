@@ -4,6 +4,7 @@
 [![release](https://img.shields.io/github/v/release/modelpath-dev/Distill)](https://github.com/modelpath-dev/Distill/releases)
 [![license](https://img.shields.io/badge/license-Apache--2.0-blue)](LICENSE)
 [![good first issues](https://img.shields.io/github/issues/modelpath-dev/Distill/good%20first%20issue?label=good%20first%20issues&color=7057ff)](https://github.com/modelpath-dev/Distill/labels/good%20first%20issue)
+[![GitHub stars for Distill](https://img.shields.io/github/stars/modelpath-dev/Distill?style=social)](https://github.com/modelpath-dev/Distill)
 
 **Train a small local model on the tasks you keep sending to Claude Code and
 Codex, and switch over once it passes the test.**
@@ -52,6 +53,8 @@ are too close to call, and the last row is a miss. Read the message before you c
 
 Here are [all 43 answers](docs/vue-commits.md), and you can
 [try it on your own repo](#train-on-your-git-history).
+
+> ⭐ **Found this project useful?** [Star Distill on GitHub](https://github.com/modelpath-dev/Distill) to help more developers discover it.
 
 ## Quick start
 
@@ -135,7 +138,8 @@ distill status
 ```
 
 Groups what's been captured into task types and shows how many examples each
-has. Common chores (commit messages, PR descriptions, changelog entries, release notes,
+has and how many input and output tokens they used, cached input included.
+Common chores (commit messages, PR descriptions, changelog entries, release notes,
 docstrings, type hints, unit tests, lint fixes, explanations) are detected directly.
 A small local embedding model groups the remaining tasks as `cluster-N` until you name one with
 `distill tasks rename cluster-N <name>`. Steps of multi-step agent sessions
@@ -229,7 +233,7 @@ hook does nothing.
 | Command | What it does |
 |---|---|
 | `distill init` | Detect hardware, pick a model, download it, write config |
-| `distill model list` | Show models and whether they fit this machine |
+| `distill model list [--json]` | Show models and whether they fit this machine |
 | `distill model set <key>` | Switch model (catalog key or `org/repo`) |
 | `distill start` | Start the capture proxy and hook up Claude Code / Codex |
 | `distill stop` | Stop the proxy and restore their config |
@@ -243,6 +247,8 @@ hook does nothing.
 | `distill export <task> [-o dir]` | Write the trained model out as an mlx-lm (transformers on Linux) model directory |
 
 Set `DISTILL_HOME` to keep config and data somewhere other than `~/.distill`.
+Missing or invalid config files are reported as a single error line (exit 1);
+`distill model list` still works before initialization.
 The `fallback` and `scrub_secrets` settings from 0.1.x configs did nothing and
 are now ignored: scrubbing is always on, and the cloud model is never replaced in
 the proxy.
@@ -258,15 +264,16 @@ one small cluster and one evaluated task might return
   "model": "qwen3-4b",
   "precision": "4bit",
   "tasks": [
-    {"id": 1, "name": "commit-message", "detector": "builtin", "status": "ready", "example_count": 120, "latest_match_score": 0.91},
-    {"id": 2, "name": "cluster-1", "detector": "cluster", "status": "collecting", "example_count": 1, "latest_match_score": null}
+    {"id": 1, "name": "commit-message", "detector": "builtin", "status": "ready", "example_count": 120, "tokens_in": 1944480, "tokens_out": 10800, "latest_match_score": 0.91},
+    {"id": 2, "name": "cluster-1", "detector": "cluster", "status": "collecting", "example_count": 1, "tokens_in": null, "tokens_out": null, "latest_match_score": null}
   ]
 }
 ```
 
 Each task has its stored status and latest numeric match score, or `null`
-before evaluation. Small clusters get separate entries even when the table
-groups them under `unsorted`. An empty store returns `"total_captured": 0`
+before evaluation. `tokens_in` and `tokens_out` add up the requests that
+reported token counts, or are `null` if none did. Small clusters get separate
+entries even when the table groups them under `unsorted`. An empty store returns `"total_captured": 0`
 and `"tasks": []`. The output omits prompts, responses and example snippets.
 Progress messages go to stderr.
 

@@ -80,3 +80,91 @@ def test_cli_hides_hf_progress_bars_in_a_fresh_process():
     env = {k: v for k, v in __import__("os").environ.items() if k != "HF_HUB_DISABLE_PROGRESS_BARS"}
     out = subprocess.run([sys.executable, "-c", code], capture_output=True, text=True, env=env, check=True)
     assert out.stdout.strip() == "True"
+
+
+@pytest.mark.parametrize(
+    "args", [["status"], ["start"], ["train"], ["eval", "example"], ["model", "set", "qwen3-4b"]]
+)
+def test_missing_config_cli(tmp_path, monkeypatch, capsys, args):
+    from distill.cli import main
+
+    monkeypatch.setenv("DISTILL_HOME", str(tmp_path))
+    monkeypatch.setattr("sys.argv", ["distill", *args])
+    with pytest.raises(SystemExit) as exc:
+        main()
+    assert exc.value.code == 1
+    captured = capsys.readouterr()
+    assert not captured.out
+    assert captured.err == f"no config at {tmp_path / 'config.yaml'}, run `distill init` first\n"
+
+
+@pytest.mark.parametrize(
+    ("body", "message"),
+    [
+        ("min_exmples: 50", "unknown keys: min_exmples"),
+        ("ready: [", "invalid YAML"),
+        ("model: 2026-02-31", "invalid YAML"),
+        ("model: []", "bad value for model"),
+        ("model: '  '", "bad value for model"),
+        ("proxy_port: nope", "bad value for proxy_port"),
+        ("capture: null", "bad value for capture"),
+        ("ready: [1]", "expected a mapping"),
+        ("[1, 2]", "expected a mapping"),
+        ("notify: 123", "bad value for notify"),
+        ("apps: null", "bad value for apps"),
+        ("holdout_fraction: []", "bad value for holdout_fraction"),
+        ("min_examples: nope", "bad value for min_examples"),
+        ("retention_days: null", "bad value for retention_days"),
+        ("ready: {match_score: nope}", "bad value for ready.match_score"),
+        ("ready: {1: 0}", "keys must be strings"),
+    ],
+)
+def test_invalid_config_cli(tmp_path, monkeypatch, capsys, body, message):
+    from distill.cli import main
+
+    (tmp_path / "config.yaml").write_text(body)
+    monkeypatch.setenv("DISTILL_HOME", str(tmp_path))
+    monkeypatch.setattr("sys.argv", ["distill", "status"])
+    with pytest.raises(SystemExit) as exc:
+        main()
+    assert exc.value.code == 1
+    captured = capsys.readouterr()
+    assert not captured.out
+    assert len(captured.err.splitlines()) == 1
+    assert message in captured.err
+
+
+def test_model_list_without_config(tmp_path, monkeypatch, capsys):
+    from distill.cli import main
+
+    monkeypatch.setenv("DISTILL_HOME", str(tmp_path))
+    monkeypatch.setattr("sys.argv", ["distill", "model", "list"])
+    with pytest.raises(SystemExit) as exc:
+        main()
+    assert exc.value.code == 0
+    assert "Model" in capsys.readouterr().out
+
+
+def test_model_list_shows_catalog_keys_without_config(tmp_path, monkeypatch, capsys):
+    from distill import models
+    from distill.cli import main
+
+    monkeypatch.setenv("DISTILL_HOME", str(tmp_path))
+    monkeypatch.setattr("sys.argv", ["distill", "model", "list"])
+    with pytest.raises(SystemExit) as exc:
+        main()
+    assert exc.value.code == 0
+    lines = capsys.readouterr().out.splitlines()
+    for i, m in enumerate(models.CATALOG, 1):
+        assert any(line.startswith(f" {i})") and m.key in line for line in lines), m.key
+
+
+def test_cli_unrelated_value_error_propagates(monkeypatch):
+    from distill import cli
+
+    def fail():
+        raise ValueError("unexpected bug")
+
+    monkeypatch.setattr(cli, "app", fail)
+    with pytest.raises(ValueError, match="unexpected bug"):
+        cli.main()

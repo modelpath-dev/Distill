@@ -6,6 +6,27 @@ import pytest
 from distill import service
 
 
+@pytest.mark.parametrize(
+    ("shell", "xdg", "expected"),
+    [
+        ("/usr/bin/fish", None, ".config/fish/config.fish"),
+        ("/usr/bin/fish", "", ".config/fish/config.fish"),
+        ("/usr/bin/fish", "relative", ".config/fish/config.fish"),
+        ("/usr/bin/fish", "absolute", "custom/fish/config.fish"),
+        ("/bin/bash", "absolute", ".bashrc"),
+        ("/bin/zsh", "absolute", ".zshrc"),
+    ],
+)
+def test_profile_path(tmp_path, monkeypatch, shell, xdg, expected):
+    monkeypatch.setenv("HOME", str(tmp_path))
+    monkeypatch.setenv("SHELL", shell)
+    if xdg is None:
+        monkeypatch.delenv("XDG_CONFIG_HOME", raising=False)
+    else:
+        monkeypatch.setenv("XDG_CONFIG_HOME", str(tmp_path / "custom") if xdg == "absolute" else xdg)
+    assert service.profile() == tmp_path / expected
+
+
 def test_profile_add_remove(tmp_path):
     p = tmp_path / ".zshrc"
     p.write_text("alias ll='ls -l'")
@@ -18,6 +39,20 @@ def test_profile_add_remove(tmp_path):
     assert service.remove_env(p)
     assert p.read_text() == "alias ll='ls -l'\n"
     assert not service.remove_env(p)
+
+
+def test_profile_preserves_user_lines_with_marker(tmp_path):
+    p = tmp_path / ".zshrc"
+    user = (
+        "alias find-distill=\"grep '# added by distill' ~/.zshrc\"\n"
+        "export ANTHROPIC_BASE_URL=https://gateway.example  # added by distill previously\n"
+    )
+    p.write_text(user)
+    assert not service.remove_env(p)
+    assert service.add_env(p, 7777)
+    assert service.add_env(p, 8888)
+    assert service.remove_env(p)
+    assert p.read_text() == user
 
 
 def test_codex_new_file(tmp_path):
@@ -229,13 +264,75 @@ def mocked_start(claude, tmp_path, monkeypatch):
     from distill.cli import service as cli
 
     rc = tmp_path / ".zshrc"
-    monkeypatch.setattr(service, "profile", lambda: rc)
+    monkeypatch.setenv("HOME", str(tmp_path))
+    monkeypatch.setenv("SHELL", "/bin/zsh")
     monkeypatch.setattr(service, "codex_path", lambda: tmp_path / "codex.toml")
     monkeypatch.setattr(cli.platform, "system", lambda: "Darwin")
     monkeypatch.setattr(service, "install", lambda port: None)
     monkeypatch.setattr(service, "uninstall", lambda *a: None)
     monkeypatch.setattr(cli, "wait_up", lambda port: True)
     return rc
+
+
+@pytest.mark.parametrize("custom", [False, True])
+def test_fish_api_start_and_stop(claude, mocked_start, tmp_path, monkeypatch, custom):
+    from typer.testing import CliRunner
+
+    from distill import config
+    from distill.cli import app
+
+    monkeypatch.setenv("SHELL", "/usr/bin/fish")
+    if custom:
+        monkeypatch.setenv("XDG_CONFIG_HOME", str(tmp_path / "custom"))
+    else:
+        monkeypatch.delenv("XDG_CONFIG_HOME", raising=False)
+    p = tmp_path / ("custom" if custom else ".config") / "fish/config.fish"
+    p.parent.mkdir(parents=True)
+    user = "set -gx ANTHROPIC_BASE_URL https://gateway.example\n"
+    p.write_text(user)
+    rc = mocked_start
+    legacy = "export ANTHROPIC_BASE_URL=https://gateway.example\n"
+    rc.write_text(legacy)
+    service.add_env(rc, 7777)  # left by an earlier version
+    before = rc.read_text()
+    config.save(config.Config(capture=["api"], train_schedule="manual"))
+    runner = CliRunner()
+
+    assert runner.invoke(app, ["start", "--yes"]).exit_code == 0
+    assert p.read_text() == user + f"export ANTHROPIC_BASE_URL=http://localhost:7777  {service.MARK}\n"
+    assert rc.read_text() == before
+    assert runner.invoke(app, ["stop", "--keep-config"]).exit_code == 0
+    assert service.MARK in p.read_text() and rc.read_text() == before
+    assert runner.invoke(app, ["stop"]).exit_code == 0
+    assert p.read_text() == user
+    assert rc.read_text() == legacy
+
+
+@pytest.mark.parametrize("blocked", ["fish", "legacy"])
+@pytest.mark.parametrize("error", [ValueError, PermissionError])
+def test_fish_stop_keeps_cleaning_when_one_profile_fails(mocked_start, tmp_path, monkeypatch, blocked, error):
+    from typer.testing import CliRunner
+
+    from distill.cli import app
+
+    monkeypatch.setenv("SHELL", "/usr/bin/fish")
+    monkeypatch.delenv("XDG_CONFIG_HOME", raising=False)
+    fish = tmp_path / ".config/fish/config.fish"
+    legacy = mocked_start
+    service.add_env(fish, 7777)
+    service.add_env(legacy, 7777)
+    broken, other = (fish, legacy) if blocked == "fish" else (legacy, fish)
+    real = service.remove_env
+
+    def busy(p):
+        if p == broken:
+            raise error(f"can't edit {p}")
+        return real(p)
+
+    monkeypatch.setattr(service, "remove_env", busy)
+    result = CliRunner().invoke(app, ["stop"])
+    assert result.exit_code == 0 and "can't edit" in result.output
+    assert service.MARK in broken.read_text() and service.MARK not in other.read_text()
 
 
 def test_start_covers_claude_code_in_every_app(claude, mocked_start):

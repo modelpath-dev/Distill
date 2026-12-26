@@ -162,9 +162,9 @@ def stop(
             lambda: service.unset_claude(service.claude_path()),
             "Claude Code settings restored; restart open sessions",
         ),
-        (
-            lambda: service.remove_env(service.profile()),
-            f"removed ANTHROPIC_BASE_URL from {service.profile()}; open a new shell",
+        *(
+            (lambda p=p: service.remove_env(p), f"removed ANTHROPIC_BASE_URL from {p}; open a new shell")
+            for p in service.profiles_to_clean()
         ),
         (lambda: service.unset_codex(service.codex_path()), "Codex config restored"),
     ]
@@ -172,7 +172,7 @@ def stop(
         try:
             if undo():
                 out.print(f"  {done}")
-        except ValueError as e:
+        except (ValueError, OSError) as e:
             out.print(f"  [red]{e}[/red]")
 
 

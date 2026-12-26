@@ -181,6 +181,32 @@ def test_secret_split_across_deltas_is_scrubbed(db):
     assert json.loads(row["response_json"])["content"][0]["text"] == "token <SECRET_1>"
 
 
+@pytest.mark.parametrize(
+    ("usage", "expected"),
+    [
+        (
+            {
+                "input_tokens": 4,
+                "cache_creation_input_tokens": 1200,
+                "cache_read_input_tokens": 15000,
+                "output_tokens": 9,
+            },
+            (16204, 9),
+        ),
+        ({"input_tokens": 4, "cache_creation_input_tokens": None, "cache_read_input_tokens": 0}, (4, None)),
+        ({"input_tokens": 50, "input_tokens_details": {"cached_tokens": 40}, "output_tokens": 2}, (50, 2)),
+        (
+            {"prompt_tokens": 50, "prompt_tokens_details": {"cached_tokens": 40}, "completion_tokens": 2},
+            (50, 2),
+        ),
+        ({"output_tokens": 2}, (None, 2)),
+        (None, (None, None)),
+    ],
+)
+def test_usage_counts_cached_input_once(usage, expected):
+    assert proxy.usage({"usage": usage}) == expected
+
+
 def test_openai_responses_stream(db):
     done = {
         "type": "response.completed",

@@ -66,11 +66,15 @@ def install(port: int) -> Path:
     return _load(LABEL, ["proxy", "--port", str(port)], "proxy.log", RunAtLoad=True, KeepAlive=True)
 
 
-def _systemd_path() -> Path:
+def _config_dir() -> Path:
     config_dir = Path(os.environ.get("XDG_CONFIG_HOME", ""))
     if not config_dir.is_absolute():
         config_dir = Path.home() / ".config"
-    return config_dir / "systemd/user" / SYSTEMD_UNIT
+    return config_dir
+
+
+def _systemd_path() -> Path:
+    return _config_dir() / "systemd/user" / SYSTEMD_UNIT
 
 
 def _unit_argument(value: str) -> str:
@@ -187,7 +191,15 @@ def uninstall(label: str = LABEL) -> None:
 
 def profile() -> Path:
     sh = os.path.basename(os.environ.get("SHELL", "zsh"))
+    if sh == "fish":
+        return _config_dir() / "fish/config.fish"
     return Path.home() / (".bashrc" if sh == "bash" else ".zshrc")
+
+
+def profiles_to_clean() -> list[Path]:
+    p = profile()
+    # Older versions put the fish setting in .zshrc.
+    return [p, Path.home() / ".zshrc"] if p.name == "config.fish" else [p]
 
 
 def add_env(p: Path, port: int) -> bool:
@@ -195,12 +207,18 @@ def add_env(p: Path, port: int) -> bool:
     line = f"export ANTHROPIC_BASE_URL=http://localhost:{port}  {MARK}"
 
     def fn(text):
-        if line in (text or ""):
+        if line in (text or "").splitlines():
             return None
-        text = strip_marked(text or "")
+        text = _strip_env(text or "")
         return text + ("" if not text or text.endswith("\n") else "\n") + line + "\n"
 
     return _rewrite(p, fn)
+
+
+def _strip_env(text: str) -> str:
+    # A user comment or alias can also contain MARK.
+    assignment = re.compile(rf"export ANTHROPIC_BASE_URL=http://localhost:[0-9]+  {re.escape(MARK)}")
+    return "".join(ln for ln in text.splitlines(keepends=True) if not assignment.fullmatch(ln.rstrip("\r\n")))
 
 
 def strip_marked(text: str) -> str:
@@ -208,7 +226,7 @@ def strip_marked(text: str) -> str:
 
 
 def remove_env(p: Path) -> bool:
-    return _rewrite(p, lambda text: None if text is None else strip_marked(text))
+    return _rewrite(p, lambda text: None if text is None else _strip_env(text))
 
 
 # claude code: env in ~/.claude/settings.json, which every Claude Code reads

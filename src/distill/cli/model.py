@@ -1,4 +1,5 @@
-from typing import Literal
+import json
+from typing import Annotated, Literal
 
 import typer
 from rich.console import Console
@@ -13,25 +14,45 @@ Prec = Literal["4bit", "8bit"] | None
 
 def table(mem_gb: float, prec: str) -> Table:
     t = Table(box=None)
-    for col in ("", "Model", f"Size ({prec})", "Fits?", "Good for"):
+    for col in ("", "Model Key", f"Size ({prec})", "Fits?", "Good for"):
         t.add_column(col)
     for i, m in enumerate(models.CATALOG, 1):
         ok = "yes" if models.fits(m, prec, mem_gb) else "no"
-        t.add_row(f"{i})", m.name, f"~{m.sizes[prec]} GB", ok, m.note)
+        t.add_row(f"{i})", m.key, f"~{m.sizes[prec]} GB", ok, m.note)
     t.add_row(f"{len(models.CATALOG) + 1})", "Custom", "", "", "any Hugging Face model")
     return t
 
 
 @app.command("list")
-def ls(precision: Prec = typer.Option(None, help="Default: from config")) -> None:
+def ls(
+    precision: Prec = typer.Option(None, help="Default: from config"),
+    json_output: Annotated[bool, typer.Option("--json", help="Print the catalog as JSON.")] = False,
+) -> None:
     """Show models and whether they fit this machine."""
     prec = precision
     if prec is None:
         try:
             prec = config.load().precision
-        except FileNotFoundError:
+        except config.MissingConfigError:
             prec = "4bit"
-    out.print(table(hw.detect().mem_gb, prec))
+    mem_gb = hw.detect().mem_gb
+    if json_output:
+        print(
+            json.dumps(
+                [
+                    {
+                        "key": m.key,
+                        "name": m.name,
+                        "precision": prec,
+                        "size_gb": m.sizes[prec],
+                        "fits": models.fits(m, prec, mem_gb),
+                    }
+                    for m in models.CATALOG
+                ]
+            )
+        )
+        return
+    out.print(table(mem_gb, prec))
 
 
 @app.command("set")

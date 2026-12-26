@@ -6,6 +6,7 @@ os.environ.setdefault("HF_HUB_DISABLE_PROGRESS_BARS", "1")
 import typer
 
 import distill
+from distill import config
 from distill.cli import evals, init, model, service, takeover, tasks, train
 
 app = typer.Typer(
@@ -45,4 +46,8 @@ app.add_typer(tasks.app, name="tasks")
 
 def main() -> None:
     os.umask(0o077)  # everything distill writes (db, logs, adapters, config) is private to this user
-    app()
+    try:
+        app()
+    except (config.ConfigError, config.MissingConfigError) as e:
+        typer.secho(" ".join(str(e).splitlines()), fg=typer.colors.RED, err=True)
+        raise SystemExit(1) from None

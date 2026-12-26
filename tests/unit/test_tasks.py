@@ -385,6 +385,70 @@ def test_status_cli(tmp_path, monkeypatch):
     assert "stays on claude-opus-5-5" in lines["other"]
 
 
+@pytest.mark.parametrize(
+    ("captures", "days", "line"),
+    [
+        (1, 1, "Captured: 1 task over 1 day"),
+        (2, 1, "Captured: 2 tasks over 1 day"),
+        (1, 2, "Captured: 1 task over 2 days"),
+        (2, 2, "Captured: 2 tasks over 2 days"),
+    ],
+)
+def test_status_singular_and_plural_counts(tmp_path, monkeypatch, captures, days, line):
+    from types import SimpleNamespace
+
+    from distill.cli import tasks as tasks_cli
+
+    now = 1_750_000_000.0
+    monkeypatch.setenv("DISTILL_HOME", str(tmp_path))
+    monkeypatch.setattr(tasks, "embed", fake_embed)
+    monkeypatch.setattr(tasks_cli, "time", SimpleNamespace(time=lambda: now))
+    config.save(config.Config(model="test-model", precision="8bit"))
+    db = store.connect()
+    for _ in range(captures):
+        add(db, anth("Write a commit message"))
+    db.execute("update captures set ts = ?", (now - days * 86400,))
+    db.commit()
+    db.close()
+    r = CliRunner().invoke(app, ["status"])
+    assert r.exit_code == 0, r.output
+    assert r.output.splitlines()[0] == f"{line} · model: test-model (8bit)"
+
+
+def test_status_shows_tokens_per_task(tmp_path, monkeypatch):
+    monkeypatch.setenv("DISTILL_HOME", str(tmp_path))
+    monkeypatch.setattr(tasks, "embed", fake_embed)
+    config.save(config.Config())
+    db = store.connect()
+    counts = {
+        add(db, anth("Write a commit message")): (16_204, 9),
+        add(db, anth("Write a commit message for this")): (1_000, 1_000),
+        add(db, anth("Write a commit message for that")): (None, None),
+        add(db, anth("Explain this")): (None, None),
+        add(db, anth("first", system="bash command prefix")): (20, 2),
+        add(db, anth("second", system="summarize the conversation")): (30, None),
+    }
+    for cid, (tin, tout) in counts.items():
+        db.execute("update captures set tokens_in = ?, tokens_out = ? where id = ?", (tin, tout, cid))
+    db.commit()
+    db.close()
+    result = CliRunner().invoke(app, ["status", "--json"])
+    assert result.exit_code == 0, result.output
+    assert {t["name"]: (t["tokens_in"], t["tokens_out"]) for t in json.loads(result.stdout)["tasks"]} == {
+        "commit-message": (17_204, 1_009),
+        "explain": (None, None),
+        "cluster-1": (20, 2),
+        "cluster-2": (30, None),
+    }
+    r = CliRunner().invoke(app, ["status"], env={"COLUMNS": "120"})
+    assert r.exit_code == 0, r.output
+    lines = {ln.split()[0]: " ".join(ln.split()) for ln in r.output.splitlines() if ln.strip()}
+    assert "Tokens (in / out)" in lines["Task"]
+    assert lines["commit-message"].startswith("commit-message 3 17,204 / 1,009 —")
+    assert lines["explain"].startswith("explain 1 — —")
+    assert "2 50 / 2 — collecting" in lines["unsorted"]
+
+
 def test_status_json_empty(tmp_path, monkeypatch):
     monkeypatch.setenv("DISTILL_HOME", str(tmp_path))
     config.save(config.Config(model="test-model", precision="8bit"))
@@ -459,6 +523,8 @@ def test_status_json_reports_stored_status_and_latest_score(tmp_path, monkeypatc
             "detector": "builtin",
             "status": "training",
             "example_count": 1,
+            "tokens_in": None,
+            "tokens_out": None,
             "latest_match_score": score,
         }
     ]
