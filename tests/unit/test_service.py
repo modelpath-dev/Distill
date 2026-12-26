@@ -718,3 +718,37 @@ def test_stop_reports_claude_settings_that_keep_changing(claude, monkeypatch):
     monkeypatch.setattr(service, "_parse", churn)
     with pytest.raises(ValueError, match="kept changing"):
         service.unset_claude(claude)
+
+
+@pytest.mark.parametrize(
+    ("env_var", "proxy_url"),
+    [
+        ("HTTP_PROXY", "http://example.com"),
+        ("ALL_PROXY", "socks5://127.0.0.1:1080"),
+    ],
+)
+def test_wait_up_ignores_proxy_env(monkeypatch, env_var, proxy_url):
+    import threading
+    from http.server import BaseHTTPRequestHandler, HTTPServer
+
+    from distill.cli import service as cli_service
+
+    class Handler(BaseHTTPRequestHandler):
+        def do_GET(self):
+            self.send_response(200 if self.path == "/distill/health" else 404)
+            self.end_headers()
+
+        def log_message(self, format, *args):
+            pass
+
+    server = HTTPServer(("127.0.0.1", 0), Handler)
+    port = server.server_address[1]
+    thread = threading.Thread(target=server.serve_forever, daemon=True)
+    thread.start()
+
+    try:
+        monkeypatch.setenv(env_var, proxy_url)
+        assert cli_service.wait_up(port, secs=2) is True
+    finally:
+        server.shutdown()
+        server.server_close()
