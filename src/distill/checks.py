@@ -6,7 +6,7 @@ import re
 import statistics
 
 CODE_TASKS = {"unit-test", "lint-fix", "docstring", "type-hints"}
-FENCE = re.compile(r"```(?:python3?|py)?[ \t]*\n(.*?)```", re.DOTALL)
+FENCE = re.compile(r"```(?:python3?|py)?[ \t]*\r?\n(.*?)```", re.DOTALL)
 JS_FENCE = re.compile(
     r"^ {0,3}```(?:javascript|typescript|js|jsx|ts|tsx)[ \t]*\r?\n(.*?)^ {0,3}```[ \t]*\r?$",
     re.MULTILINE | re.DOTALL,
