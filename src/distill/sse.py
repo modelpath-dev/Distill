@@ -68,8 +68,10 @@ def chat(evs: list[dict]) -> dict:
     choices: dict[int, dict] = {}
     out: dict = {}
     for e in evs:
-        out.setdefault("id", e.get("id"))
-        out.setdefault("model", e.get("model"))
+        if not out.get("id") and e.get("id"):
+            out["id"] = e["id"]
+        if not out.get("model") and e.get("model"):
+            out["model"] = e["model"]
         if e.get("usage"):
             out["usage"] = e["usage"]
         for c in e.get("choices", []):

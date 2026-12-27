@@ -113,3 +113,21 @@ def test_stream_cut_off_before_the_end_is_marked_incomplete():
     assert sse.assemble(evs)["stop_reason"] == "incomplete"
     chat = [{"choices": [{"index": 0, "delta": {"content": "Fix"}}]}]
     assert sse.assemble(chat)["choices"][0]["finish_reason"] == "incomplete"
+
+
+def test_chat_id_and_model_can_arrive_after_first_chunk():
+    evs = [
+        {"choices": []},
+        {"id": "chat-1", "choices": [{"delta": {"content": "Hi"}}]},
+        {
+            "model": "some-model",
+            "choices": [{"delta": {"content": " there"}, "finish_reason": "stop"}],
+            "usage": {"total_tokens": 3},
+        },
+    ]
+    msg = sse.assemble(evs)
+    assert msg["id"] == "chat-1"
+    assert msg["model"] == "some-model"
+    assert msg["choices"][0]["message"]["content"] == "Hi there"
+    assert msg["choices"][0]["finish_reason"] == "stop"
+    assert msg["usage"] == {"total_tokens": 3}
