@@ -8,7 +8,7 @@ import statistics
 CODE_TASKS = {"unit-test", "lint-fix", "docstring", "type-hints"}
 FENCE = re.compile(r"```(?i:python3?|py)?[ \t]*\r?\n(.*?)```", re.DOTALL)
 JS_FENCE = re.compile(
-    r"^ {0,3}```(?:javascript|typescript|js|jsx|ts|tsx)[ \t]*\r?\n(.*?)^ {0,3}```[ \t]*\r?$",
+    r"^ {0,3}```(?i:javascript|typescript|js|jsx|ts|tsx)[ \t]*\r?\n(.*?)^ {0,3}```[ \t]*\r?$",
     re.MULTILINE | re.DOTALL,
 )
 # A JSDoc comment that says something, with code after it. An import or a string only counts as the name
