@@ -184,7 +184,9 @@ def stop(
             out.print(f"  [red]{e}[/red]")
 
 
-def run_proxy(port: int = typer.Option(None, help="Default: proxy_port from config")) -> None:
+def run_proxy(
+    port: int = typer.Option(None, min=1, max=65535, help="Default: proxy_port from config"),
+) -> None:
     """Run the proxy in the foreground."""
     cfg = config.load()
     try:

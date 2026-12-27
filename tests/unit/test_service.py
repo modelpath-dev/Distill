@@ -852,3 +852,32 @@ def test_wait_up_ignores_proxy_env(monkeypatch, env_var, use_dummy_http_proxy):
         if dummy_proxy is not None:
             dummy_proxy.shutdown()
             dummy_proxy.server_close()
+
+
+@pytest.mark.parametrize(
+    ("value", "expected"),
+    [("0", None), ("-1", None), ("65536", None), ("1", 1), ("65535", 65535), (None, 8888)],
+)
+def test_proxy_port(tmp_path, monkeypatch, value, expected):
+    from unittest.mock import patch
+
+    from typer.testing import CliRunner
+
+    from distill import config, proxy, store
+    from distill.cli import app
+
+    monkeypatch.setenv("DISTILL_HOME", str(tmp_path))
+    config.save(config.Config(proxy_port=8888))
+    args = ["proxy"] if value is None else ["proxy", "--port", value]
+    with patch.object(store, "connect") as connect, patch.object(proxy, "serve") as serve:
+        result = CliRunner().invoke(app, args)
+
+    if expected is None:
+        assert result.exit_code == 2
+        assert "--port" in result.output
+        connect.assert_not_called()
+        serve.assert_not_called()
+    else:
+        assert result.exit_code == 0, result.output
+        serve.assert_called_once()
+        assert serve.call_args.args[0] == expected
