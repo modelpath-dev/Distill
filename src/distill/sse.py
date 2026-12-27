@@ -7,7 +7,7 @@ import json
 def events(text: str) -> list[dict]:
     """Parse an SSE body. Data lines within one event are joined, per the spec."""
     out = []
-    for block in text.replace("\r\n", "\n").split("\n\n"):
+    for block in text.replace("\r\n", "\n").replace("\r", "\n").split("\n\n"):
         data = [ln[5:].removeprefix(" ") for ln in block.split("\n") if ln.startswith("data:")]
         if not data:
             continue

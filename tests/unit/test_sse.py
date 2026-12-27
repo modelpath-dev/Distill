@@ -1,9 +1,26 @@
+import pytest
+
 from distill import sse
 
 
 def test_multiline_data_joined():
     text = 'event: x\ndata: {"a":\ndata: 1}\n\ndata: [DONE]\n\n'
     assert sse.events(text) == [{"a": 1}]
+
+
+@pytest.mark.parametrize("end", ["\n", "\r\n", "\r"])
+def test_events_supports_lf_crlf_and_cr_line_endings(end):
+    body = end.join([
+        'data: {"n": 1}',
+        "",
+        'data: {"n":',
+        'data: 2, "text": "a\\rb\\nc"}',
+        "",
+        "data: [DONE]",
+        "",
+        "",
+    ])
+    assert sse.events(body) == [{"n": 1}, {"n": 2, "text": "a\rb\nc"}]
 
 
 def test_anthropic_tool_use():
