@@ -81,7 +81,8 @@ class Config:
             if a not in APPS:
                 bad("apps", a)
         if not isinstance(self.notify, str) or not (
-            self.notify in ("desktop", "macos", "none") or self.notify.startswith("slack://")
+            self.notify in ("desktop", "macos", "none")
+            or (self.notify.startswith("slack://") and self.notify.removeprefix("slack://").strip())
         ):
             bad("notify", self.notify)
         if type(self.proxy_port) is not int or not 1 <= self.proxy_port <= 65535:

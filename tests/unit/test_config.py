@@ -63,6 +63,23 @@ def test_slack_notify_ok(tmp_path):
     assert config.load(p).notify.startswith("slack://")
 
 
+@pytest.mark.parametrize("target", ["slack://", "slack://   ", "slack://\t"])
+def test_slack_notify_missing_destination(tmp_path, target):
+    p = tmp_path / "c.yaml"
+    config.save(config.Config(model="phi-4-mini", notify="desktop"), p)
+    original = p.read_text()
+    with pytest.raises(config.ConfigError, match="notify"):
+        config.save(config.Config(model="qwen3-4b", notify=target), p)
+    assert p.read_text() == original
+
+    import yaml
+
+    bad = tmp_path / "bad.yaml"
+    bad.write_text(yaml.safe_dump({"notify": target}))
+    with pytest.raises(config.ConfigError, match="notify"):
+        config.load(bad)
+
+
 def test_old_config_with_retired_keys_still_loads(tmp_path):
     p = tmp_path / "c.yaml"
     p.write_text("model: qwen3-4b\nfallback: true\nscrub_secrets: false\n")
