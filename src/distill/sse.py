@@ -66,7 +66,7 @@ def responses(evs: list[dict]) -> dict | None:
 
 def chat(evs: list[dict]) -> dict:
     choices: dict[int, dict] = {}
-    out: dict = {}
+    out: dict = {"id": None, "model": None}
     for e in evs:
         if not out.get("id") and e.get("id"):
             out["id"] = e["id"]

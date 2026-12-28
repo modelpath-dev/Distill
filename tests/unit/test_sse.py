@@ -131,3 +131,20 @@ def test_chat_id_and_model_can_arrive_after_first_chunk():
     assert msg["choices"][0]["message"]["content"] == "Hi there"
     assert msg["choices"][0]["finish_reason"] == "stop"
     assert msg["usage"] == {"total_tokens": 3}
+
+
+def test_chat_id_and_model_stay_none_when_they_never_arrive():
+    evs = [
+        {"choices": [{"delta": {"content": "Hi"}, "finish_reason": "stop"}]},
+    ]
+    assert sse.assemble(evs) == {
+        "id": None,
+        "model": None,
+        "choices": [
+            {
+                "index": 0,
+                "message": {"role": "assistant", "content": "Hi"},
+                "finish_reason": "stop",
+            }
+        ],
+    }
