@@ -195,3 +195,12 @@ def test_chat_null_between_tool_call_fragments():
         {"id": "x", "type": "function", "function": {"name": "f", "arguments": '{"a": 1}'}}
     ]
     assert msg["finish_reason"] == "tool_calls"
+
+
+@pytest.mark.parametrize("ending", ["\n", "\r\n", "\r"], ids=["LF", "CRLF", "CR"])
+def test_events_strip_only_the_initial_bom(ending):
+    first = '\ufeffdata: {"text": "first"}'
+    second = 'data: {"text": "a\ufeffb"}'
+    stream = ending.join([first, "", second, "", ""])
+    assert sse.events(stream) == [{"text": "first"}, {"text": "a\ufeffb"}]
+    assert sse.events("\ufeff" + stream) == [{"text": "a\ufeffb"}]
