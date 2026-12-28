@@ -861,6 +861,7 @@ def test_wait_up_ignores_proxy_env(monkeypatch, env_var, use_dummy_http_proxy):
 def test_proxy_port(tmp_path, monkeypatch, value, expected):
     from unittest.mock import patch
 
+    from rich.text import Text
     from typer.testing import CliRunner
 
     from distill import config, proxy, store
@@ -874,7 +875,7 @@ def test_proxy_port(tmp_path, monkeypatch, value, expected):
 
     if expected is None:
         assert result.exit_code == 2
-        assert "--port" in result.output
+        assert "--port" in Text.from_ansi(result.output).plain
         connect.assert_not_called()
         serve.assert_not_called()
     else:

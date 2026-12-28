@@ -198,4 +198,4 @@ def run_proxy(
     except sqlite3.Error as e:
         # forwarding matters more than capture; keep going without pruning
         print(f"store unavailable ({e}); proxy will forward but captures may fail")
-    proxy.serve(port or cfg.proxy_port, cfg.retention_days)
+    proxy.serve(cfg.proxy_port if port is None else port, cfg.retention_days)
