@@ -148,3 +148,50 @@ def test_chat_id_and_model_stay_none_when_they_never_arrive():
             }
         ],
     }
+
+
+def test_chat_null_stream_keeps_text():
+    stream = (
+        'data: {"choices":[{"delta":{"content":"Hi","tool_calls":null}}]}\n\n'
+        'data: {"choices":[{"delta":{"content":"!"},"finish_reason":"stop"}]}\n\n'
+    )
+    msg = sse.assemble(sse.events(stream))["choices"][0]
+    assert msg["message"]["content"] == "Hi!"
+    assert msg["finish_reason"] == "stop"
+    assert "tool_calls" not in msg["message"]
+
+
+def test_chat_null_between_tool_call_fragments():
+    evs = [
+        {
+            "id": "c",
+            "choices": [
+                {
+                    "delta": {
+                        "tool_calls": [
+                            {"index": 0, "id": "x", "function": {"name": "f", "arguments": '{"a"'}}
+                        ]
+                    }
+                }
+            ],
+        },
+        {
+            "id": "c",
+            "choices": [{"delta": {"content": "skip", "tool_calls": None}}],
+        },
+        {
+            "id": "c",
+            "choices": [
+                {
+                    "delta": {"tool_calls": [{"index": 0, "function": {"arguments": ": 1}"}}]},
+                    "finish_reason": "tool_calls",
+                }
+            ],
+        },
+    ]
+    msg = sse.assemble(evs)["choices"][0]
+    assert msg["message"]["content"] == "skip"
+    assert msg["message"]["tool_calls"] == [
+        {"id": "x", "type": "function", "function": {"name": "f", "arguments": '{"a": 1}'}}
+    ]
+    assert msg["finish_reason"] == "tool_calls"

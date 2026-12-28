@@ -81,7 +81,7 @@ def chat(evs: list[dict]) -> dict:
             )
             d = c.get("delta", {})
             ch["message"]["content"] += d.get("content") or ""
-            for tc in d.get("tool_calls", []):
+            for tc in d.get("tool_calls") or []:
                 cur = ch["calls"].setdefault(
                     tc.get("index", 0), {"id": None, "type": "function", "function": {}}
                 )
