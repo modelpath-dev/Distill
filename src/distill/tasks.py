@@ -45,7 +45,7 @@ DETECTORS = {
     "pr-description": rf"{_p}{_verb}\s+{_art}{_adj}(?:pr|pull request) (?:description|body|summary)\b{_not_tool}",
     "changelog": rf"{_p}{_verb}\s+{_art}{_adj}changelog entr(?:y|ies)\b{_not_tool}",
     "release-notes": rf"{_p}{_verb}\s+{_art}{_adj}release notes\b{_not_tool}",
-    "docstring": rf"{_p}{_add}{_adj}(?:(?:Python|Google-style)\s+)?docstrings?\b{_not_tool}",
+    "docstring": rf"{_p}{_add}{_adj}(?:(?:Python|Google-style|NumPy-style)\s+)?docstrings?\b{_not_tool}",
     "type-hints": rf"{_p}{_add}{_adj}(?:return\s+)?type (?:hints?|annotations?)\b{_not_tool}",
     "unit-test": rf"{_p}(?:write|add|generate|create)\s+(?:(?:a|some|the)\s+)?"
     r"(?:(?:unit|pytest|jest|vitest)\s+)?tests?\s+(?:for|covering|that covers?|to cover)\b",
