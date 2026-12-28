@@ -63,6 +63,9 @@ def run(
     yes: bool = typer.Option(False, "--yes", "-y", help="Accept defaults for anything not given"),
 ) -> None:
     """Detect hardware, pick a model, and write the config."""
+    if model is not None and not model.strip():
+        out.print("[red]--model must not be empty; omit it to use the default model.[/red]")
+        raise typer.Exit(2)
     out.print("Checking your machine…")
     m = hw.detect()
     out.print(f"  {m.label()}")

@@ -62,6 +62,25 @@ def test_init_custom_repo(env):
     assert env == []
 
 
+@pytest.mark.parametrize("blank", ["", " ", "\t\n"])
+def test_init_blank_model_writes_nothing(env, blank):
+    r = run(app, ["init", "-y", "--model", blank])
+    assert r.exit_code == 2, r.output
+    assert "--model must not be empty" in " ".join(r.output.split())
+    assert not config.path().exists()
+    assert env == []
+
+
+@pytest.mark.parametrize("blank", ["", "   "])
+def test_init_blank_model_keeps_existing_config(env, blank):
+    assert run(app, ["init", "-y", "--no-download"]).exit_code == 0
+    previous = config.path().read_bytes()
+    r = run(app, ["init", "-y", "--model", blank])
+    assert r.exit_code == 2, r.output
+    assert config.path().read_bytes() == previous
+    assert env == []
+
+
 def test_init_bad_model_writes_nothing(env):
     r = run(app, ["init", "-y", "--model", "gpt-9"])
     assert r.exit_code == 2
