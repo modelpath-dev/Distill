@@ -259,6 +259,28 @@ def test_parses_checks_a_broken_python_block(label, newline):
     assert not checks.unit_test(two)
 
 
+@pytest.mark.parametrize("label", ["python", "PYTHON3", "Py", ""])
+@pytest.mark.parametrize("newline", ["\n", "\r\n"])
+def test_python_follows_non_python_fence(label, newline):
+    prefix = newline.join(["```text", "Example output", "```", "", ""])
+    valid = newline.join([f"```{label}", "def test_ok():", '    """An example."""', "    assert True", "```"])
+    broken = newline.join([f"```{label}", "def broken(:", "```"])
+    assert checks.parses(prefix + valid)
+    assert checks.unit_test(prefix + valid)
+    assert checks.docstring(prefix + valid)
+    assert not checks.parses(prefix + broken)
+
+
+@pytest.mark.parametrize("newline", ["\n", "\r\n"])
+def test_non_python_fence_between_python_blocks(newline):
+    valid = newline.join(["```Python", "def test_ok():", "    assert True", "```"])
+    text = newline.join(["```text", "Example output", "```"])
+    broken = newline.join(["```PYTHON3", "def broken(:", "``` "])
+    mixed = (newline * 2).join([valid, text, broken])
+    assert not checks.parses(mixed)
+    assert not checks.unit_test(mixed)
+
+
 def test_bare_python_still_parses():
     assert checks.unit_test("def test_add():\n    assert 1 + 1 == 2")
     assert checks.parses("def test_add():\n    assert 1 + 1 == 2")

@@ -6,7 +6,9 @@ import re
 import statistics
 
 CODE_TASKS = {"unit-test", "lint-fix", "docstring", "type-hints"}
-FENCE = re.compile(r"```(?i:python3?|py)?[ \t]*\r?\n(.*?)```", re.DOTALL)
+# Pair every complete fence before deciding whether its language is Python.
+# Otherwise a non-Python fence's closing line can look like an unlabeled opener.
+FENCE = re.compile(r"^ {0,3}```([^`\r\n]*)\r?\n(.*?)^ {0,3}```[ \t]*\r?$", re.MULTILINE | re.DOTALL)
 JS_FENCE = re.compile(
     r"^ {0,3}```(?i:javascript|typescript|js|jsx|ts|tsx)[ \t]*\r?\n(.*?)^ {0,3}```[ \t]*\r?$",
     re.MULTILINE | re.DOTALL,
@@ -103,6 +105,12 @@ def _is_test_class(node: ast.ClassDef) -> bool:
     )
 
 
+def _python_blocks(s: str) -> list[str]:
+    return [
+        block for label, block in FENCE.findall(s) if label.strip().lower() in {"", "python", "python3", "py"}
+    ]
+
+
 def unit_test(s: str) -> bool:
     """A fenced Jest/Vitest call or Python that parses and defines a collectable test.
 
@@ -114,7 +122,7 @@ def unit_test(s: str) -> bool:
         if JS_TEST_CALL.search(JS_NON_CODE.sub(" ", block)):
             return True
 
-    blocks = FENCE.findall(s) or [s]
+    blocks = _python_blocks(s) or [s]
     found = False
     for b in blocks:
         try:
@@ -147,7 +155,7 @@ def docstring(s: str) -> bool:
     """Look for a docstring (Python) or JSDoc comment (JS/TS) on a function, method, or class."""
     if JSDOC.search(s):
         return True
-    for block in FENCE.findall(s) or [s.strip()]:
+    for block in _python_blocks(s) or [s.strip()]:
         try:
             tree = ast.parse(block)
         except SyntaxError:
@@ -164,7 +172,7 @@ def parses(s: str) -> bool:
     """Python in the answer (fenced blocks, or the whole thing) parses."""
     # SHORTCUT: parse check only. The plan's runs_ok applies the output in a temp
     # checkout and runs tests; that needs repo state we don't capture yet.
-    blocks = FENCE.findall(s) or [s]
+    blocks = _python_blocks(s) or [s]
     try:
         for b in blocks:
             ast.parse(b)
