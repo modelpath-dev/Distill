@@ -1,6 +1,7 @@
 import typer
 from rich.console import Console
 from rich.prompt import Confirm, IntPrompt, Prompt
+from rich.text import Text
 
 from distill import config, hw, models
 from distill.cli.model import Prec, table
@@ -111,7 +112,7 @@ def run(
         cfg.check()
         repo = models.repo(key, prec, m.mem_gb, m.engine)
     except (ValueError, KeyError) as e:
-        out.print(f"[red]{e}[/red]")
+        out.print(Text(str(e), style="red"))
         raise typer.Exit(2) from None
 
     if not no_download:

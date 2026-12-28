@@ -88,6 +88,15 @@ def test_init_bad_model_writes_nothing(env):
     assert env == []
 
 
+@pytest.mark.parametrize("capture", ["[api]", "[/api]"])
+def test_init_bad_capture_writes_nothing(env, capture):
+    r = run(app, ["init", "-y", "--capture", capture, "--no-download"])
+    assert r.exit_code == 2, r.output
+    assert capture in r.output
+    assert not config.path().exists()
+    assert env == []
+
+
 def test_init_no_engine(env, monkeypatch):
     monkeypatch.setattr(hw, "detect", lambda *a: hw.Machine("Intel", 16, 100, None))
     r = run(app, ["init", "-y"])
