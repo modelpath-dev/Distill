@@ -116,6 +116,31 @@ def test_run_rejects_invalid_max_tokens_before_generation(env, fake_model, value
     assert not fake_model
 
 
+@pytest.mark.parametrize(("args", "stdin"), [([""], "ignored"), (["   "], "ignored"), ([], ""), ([], "  \n")])
+def test_run_rejects_blank_input_before_lookup(tmp_path, monkeypatch, args, stdin):
+    home = tmp_path / "empty-home"
+    monkeypatch.setenv("DISTILL_HOME", str(home))
+    r = R.invoke(app, ["run", "commit-message", *args], input=stdin)
+    assert r.exit_code == 2, r.output
+    assert r.stdout == ""
+    message = Text.from_ansi(r.stderr).plain
+    assert "non-empty input" in message
+    assert "no task named" not in message
+    assert not home.exists()
+
+
+@pytest.mark.parametrize(("args", "stdin"), [([""], "ignored"), (["   "], "ignored"), ([], ""), ([], "  \n")])
+def test_run_rejects_blank_input_before_generation(env, fake_model, args, stdin):
+    db, tid = env
+    evaluated(db, tid, 1)
+    assert R.invoke(app, ["approve", "commit-message"]).exit_code == 0
+    r = R.invoke(app, ["run", "commit-message", *args], input=stdin)
+    assert r.exit_code == 2, r.output
+    assert r.stdout == ""
+    assert "non-empty input" in Text.from_ansi(r.stderr).plain
+    assert not fake_model
+
+
 @pytest.mark.parametrize(("args", "expected"), [(["--max-tokens", "1"], 1), ([], train.MAX_NEW)])
 def test_run_allows_valid_max_tokens(env, fake_model, args, expected):
     db, tid = env

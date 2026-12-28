@@ -148,6 +148,9 @@ def run(
             out.print("[red]give the input as an argument or on stdin[/red]")
             raise typer.Exit(2)
         text = sys.stdin.read()
+    if not text.strip():
+        out.print("[red]give non-empty input as an argument or on stdin[/red]")
+        raise typer.Exit(2)
     db = store.connect()
     try:
         t = _task(db, task)
