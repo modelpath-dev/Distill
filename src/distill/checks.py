@@ -10,7 +10,7 @@ CODE_TASKS = {"unit-test", "lint-fix", "docstring", "type-hints"}
 # Otherwise a non-Python fence's closing line can look like an unlabeled opener.
 FENCE = re.compile(r"^ {0,3}```([^`\r\n]*)\r?\n(.*?)^ {0,3}```[ \t]*\r?$", re.MULTILINE | re.DOTALL)
 JS_FENCE = re.compile(
-    r"^ {0,3}```(?i:javascript|typescript|js|jsx|ts|tsx)[ \t]*\r?\n(.*?)^ {0,3}```[ \t]*\r?$",
+    r"^ {0,3}```[ \t]*(?i:javascript|typescript|js|jsx|ts|tsx)[ \t]*\r?\n(.*?)^ {0,3}```[ \t]*\r?$",
     re.MULTILINE | re.DOTALL,
 )
 # A JSDoc comment that says something, with code after it. An import or a string only counts as the name
