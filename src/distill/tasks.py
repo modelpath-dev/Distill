@@ -36,7 +36,7 @@ _adj = rf"(?:(?:{_adj_words})\s+)*"
 _commit_adj = rf"(?:(?:{_adj_words}|git|one line)\s+)*"
 _art = r"(?:(?:a|an|the|me a|me an)\s+)?"
 # A request for a parser (etc.) is about writing software, not drafting the artifact.
-_not_tool = r"(?![^\S\r\n]+(?:(?:parser|validator|linter|generator)s?|(?:template|hook)s?(?!\.\w))\b)"
+_not_tool = r"(?![^\S\r\n]+(?:(?:parser|validator|linter|generator)s?|(?:template|hook|formatter)s?(?!\.\w))\b)"
 _commit_message = rf"{_art}{_commit_adj}commit (?:message|msg)\b{_not_tool}"
 DETECTORS = {
     "commit-message": rf"{_p}(?:{_verb}\s+{_commit_message}"
