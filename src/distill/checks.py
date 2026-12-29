@@ -99,8 +99,8 @@ def _is_test_class(node: ast.ClassDef) -> bool:
     if node.name.startswith("Test"):
         return True
     return any(
-        (isinstance(base, ast.Name) and base.id == "TestCase")
-        or (isinstance(base, ast.Attribute) and base.attr == "TestCase")
+        (isinstance(base, ast.Name) and base.id in {"TestCase", "IsolatedAsyncioTestCase"})
+        or (isinstance(base, ast.Attribute) and base.attr in {"TestCase", "IsolatedAsyncioTestCase"})
         for base in node.bases
     )
 
@@ -115,7 +115,7 @@ def unit_test(s: str) -> bool:
     """A fenced Jest/Vitest call or Python that parses and defines a collectable test.
 
     Only module-level test_* functions and test_* methods directly on a
-    supported test class (Test* or a TestCase subclass) count; a test_*
+    supported test class (Test*, TestCase or IsolatedAsyncioTestCase) count; a test_*
     nested in a helper or on a plain class is never collected.
     """
     for block in JS_FENCE.findall(s):
