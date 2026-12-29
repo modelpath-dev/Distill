@@ -99,8 +99,8 @@ def _is_test_class(node: ast.ClassDef) -> bool:
     if node.name.startswith("Test"):
         return True
     return any(
-        (isinstance(base, ast.Name) and base.id == "TestCase")
-        or (isinstance(base, ast.Attribute) and base.attr == "TestCase")
+        (isinstance(base, ast.Name) and base.id in {"TestCase", "IsolatedAsyncioTestCase"})
+        or (isinstance(base, ast.Attribute) and base.attr in {"TestCase", "IsolatedAsyncioTestCase"})
         for base in node.bases
     )
 
