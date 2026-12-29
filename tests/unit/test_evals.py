@@ -108,6 +108,12 @@ def test_commit_message_format(s, ok):
             "class FetchTests(MyIsolatedAsyncioTestCase):\n    async def test_fetch(self):\n        pass",
             False,
         ),
+        # Like TestCase, any qualified base ending in the exact class name
+        # counts, so a re-exported IsolatedAsyncioTestCase still works.
+        (
+            "class FetchTests(custom.IsolatedAsyncioTestCase):\n    async def test_fetch(self):\n        pass",
+            True,
+        ),
         ("def helper():\n    def test_add():\n        assert add(1, 2) == 3", False),
         ("class Helper:\n    def test_add(self):\n        assert add(1, 2) == 3", False),
         ("def test_add(:\n    assert True", False),
