@@ -512,6 +512,8 @@ def test_status_shows_tokens_per_task(tmp_path, monkeypatch):
         add(db, anth("Write a commit message for this")): (1_000, 1_000),
         add(db, anth("Write a commit message for that")): (None, None),
         add(db, anth("Explain this")): (None, None),
+        add(db, anth("Write a changelog entry for this")): (0, None),
+        add(db, anth("Write release notes for v1.2")): (None, 0),
         add(db, anth("first", system="bash command prefix")): (20, 2),
         add(db, anth("second", system="summarize the conversation")): (30, None),
     }
@@ -524,6 +526,8 @@ def test_status_shows_tokens_per_task(tmp_path, monkeypatch):
     assert {t["name"]: (t["tokens_in"], t["tokens_out"]) for t in json.loads(result.stdout)["tasks"]} == {
         "commit-message": (17_204, 1_009),
         "explain": (None, None),
+        "changelog": (0, None),
+        "release-notes": (None, 0),
         "cluster-1": (20, 2),
         "cluster-2": (30, None),
     }
@@ -533,6 +537,8 @@ def test_status_shows_tokens_per_task(tmp_path, monkeypatch):
     assert "Tokens (in / out)" in lines["Task"]
     assert lines["commit-message"].startswith("commit-message 3 17,204 / 1,009 —")
     assert lines["explain"].startswith("explain 1 — —")
+    assert lines["changelog"].startswith("changelog 1 0 / — —")
+    assert lines["release-notes"].startswith("release-notes 1 — / 0 —")
     assert "2 50 / 2 — collecting" in lines["unsorted"]
 
 
