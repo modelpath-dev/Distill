@@ -50,7 +50,7 @@ DETECTORS = {
     "unit-test": rf"{_p}(?:write|add|generate|create)\s+(?:(?:a|some|the)\s+)?"
     r"(?:(?:unit|pytest|jest|vitest)\s+)?tests?\s+(?:for|covering|that covers?|to cover)\b",
     "lint-fix": rf"{_p}fix\s+(?:(?:the|these|all|this|remaining)\s+)*"
-    r"(?:lint|linter|ruff|eslint|flake8|mypy|pyright|tsc|type) (?:errors?|warnings?|issues?)\b",
+    r"(?:lint|linter|ruff|eslint|flake8|mypy|pyright|tsc|typescript|type) (?:errors?|warnings?|issues?|compiler errors?)\b",
     "explain": rf"{_p}(?:explain|summari[sz]e)\b|{_p}what does (?:this|the following) (?:code|function|file|snippet)\b",
 }
 DETECTORS = {k: re.compile(v, re.IGNORECASE | re.MULTILINE) for k, v in DETECTORS.items()}
