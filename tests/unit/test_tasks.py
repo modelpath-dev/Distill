@@ -15,6 +15,12 @@ def anth(text, system="", **extra):
 
 # hand-labelled instructions -> expected detector (None = no built-in match)
 LABELLED = [
+    ("Write a commit message formatter in Python", None),
+    ("Create a docstring formatter", None),
+    ("Write commit message formatters", None),
+    ("Write a commit message for the formatter fix", "commit-message"),
+    ("Add type hints formatter.py", "type-hints"),
+    ("Write a commit message\nformatter changes", "commit-message"),
     ("Write a commit message for the staged changes", "commit-message"),
     ("generate a concise commit msg for this diff:\n+def f(): pass", "commit-message"),
     ("Commit message for the following diff", "commit-message"),
