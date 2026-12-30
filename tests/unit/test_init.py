@@ -288,15 +288,20 @@ def test_init_unknown_app_preserves_existing_config(env):
     assert env == []
 
 
-def test_custom_model_must_be_on_hugging_face(env, monkeypatch):
-    known = {"me/real-model": True, "me/typo": False}
+@pytest.mark.parametrize("rejected", ["me/typo", "org/[tiny]", "org/[/bold]"])
+def test_custom_model_must_be_on_hugging_face(env, monkeypatch, rejected):
+    known = {"me/real-model": True, rejected: False}
     monkeypatch.setattr(models, "on_hub", lambda repo: known.get(repo))
     # precision, "7" = custom, a typo, then the real id, then defaults
     r = run(
-        app, ["init", "--no-download"], input="4bit\n7\nme/typo\nme/real-model\ny\ny\nn\nn\nn\nn\nn\nmacos\n"
+        app,
+        ["init", "--no-download"],
+        input=f"4bit\n7\n{rejected}\nme/real-model\ny\ny\nn\nn\nn\nn\nn\nmacos\n",
     )
     assert r.exit_code == 0, r.output
-    assert "me/typo isn't on Hugging Face" in " ".join(r.output.split())
+    assert f"{rejected} isn't on Hugging Face; check the spelling (private models can't be used)" in " ".join(
+        r.output.split()
+    )
     assert config.load().model == "me/real-model"
 
 
