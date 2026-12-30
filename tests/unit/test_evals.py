@@ -282,9 +282,10 @@ def test_parses_checks_every_fenced_block():
 
 @pytest.mark.parametrize("label", ["python", "python3", "python  ", "py", "", "Python", "PYTHON3", "Py"])
 @pytest.mark.parametrize("newline", ["\n", "\r\n"])
-def test_python_fence_labels(label, newline):
+@pytest.mark.parametrize("marker", ["```", "~~~"])
+def test_python_fence_labels(label, newline, marker):
     answer = newline.join(
-        [f"```{label}", "def test_add():", '    """Test addition."""', "    assert 1 + 1 == 2", "```"]
+        [f"{marker}{label}", "def test_add():", '    """Test addition."""', "    assert 1 + 1 == 2", marker]
     )
     assert checks.unit_test(answer)
     assert checks.parses(answer)
@@ -313,13 +314,25 @@ def test_python_follows_non_python_fence(label, newline):
 
 
 @pytest.mark.parametrize("newline", ["\n", "\r\n"])
-def test_non_python_fence_between_python_blocks(newline):
-    valid = newline.join(["```Python", "def test_ok():", "    assert True", "```"])
-    text = newline.join(["```text", "Example output", "```"])
-    broken = newline.join(["```PYTHON3", "def broken(:", "``` "])
+@pytest.mark.parametrize(("first", "last"), [("```", "```"), ("```", "~~~"), ("~~~", "```"), ("~~~", "~~~")])
+def test_non_python_fence_between_python_blocks(newline, first, last):
+    valid = newline.join([f"{first}Python", "def test_ok():", "    assert True", first])
+    text = newline.join([f"{last}text", "Example output", last])
+    broken = newline.join([f"{last}PYTHON3", "def broken(:", f"{last} "])
     mixed = (newline * 2).join([valid, text, broken])
     assert not checks.parses(mixed)
     assert not checks.unit_test(mixed)
+
+
+@pytest.mark.parametrize(("opening", "closing"), [("```", "~~~"), ("~~~", "```")])
+@pytest.mark.parametrize("newline", ["\n", "\r\n"])
+def test_mismatched_python_fence_markers(opening, closing, newline):
+    answer = newline.join(
+        [f"{opening}python", "def test_ok():", '    """Check a sum."""', "    assert 1 + 1 == 2", closing]
+    )
+    assert not checks.parses(answer)
+    assert not checks.unit_test(answer)
+    assert not checks.docstring(answer)
 
 
 def test_bare_python_still_parses():
