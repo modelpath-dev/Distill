@@ -55,6 +55,16 @@ def test_init_flags(env):
     assert env == ["mlx-community/Qwen2.5-Coder-3B-Instruct-8bit"]
 
 
+@pytest.mark.parametrize("folder", ["demo[blue]", "work[dev]"])
+def test_init_shows_config_path_with_brackets(env, tmp_path, monkeypatch, folder):
+    monkeypatch.chdir(tmp_path)
+    monkeypatch.setenv("DISTILL_HOME", folder)
+    r = run(app, ["init", "-y", "--no-download"])
+    assert r.exit_code == 0, r.output
+    assert (tmp_path / folder / "config.yaml").exists()
+    assert f"Config saved to {folder}/config.yaml" in r.output
+
+
 def test_init_custom_repo(env):
     r = run(app, ["init", "-y", "--model", "someorg/tiny-4bit", "--no-download"])
     assert r.exit_code == 0, r.output

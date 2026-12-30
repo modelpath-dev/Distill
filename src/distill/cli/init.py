@@ -121,6 +121,6 @@ def run(
         out.print(f"Downloaded {repo}")
 
     p = config.save(cfg)
-    out.print(f"Config saved to {p}")
+    out.print(Text(f"Config saved to {p}"))
     out.print(f"[dim]{TOS}[/dim]")
     out.print("Next: distill start")
