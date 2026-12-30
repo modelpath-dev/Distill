@@ -151,6 +151,7 @@ def repo(tmp_path, monkeypatch):
     d = tmp_path / "repo"
     d.mkdir()
     git(d, "init", "-q")
+    git(d, "config", "core.hooksPath", str(d / ".git" / "hooks"))
     git(d, "config", "user.email", "t@t")  # temp repo only
     git(d, "config", "user.name", "t")
     monkeypatch.chdir(d)
