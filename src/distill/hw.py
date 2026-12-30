@@ -34,8 +34,11 @@ def _nvidia() -> tuple[str, float] | None:
     try:
         q = ["nvidia-smi", "--query-gpu=name,memory.total", "--format=csv,noheader,nounits"]
         first = subprocess.run(q, capture_output=True, text=True, check=True).stdout.strip().splitlines()[0]
-        name, _, mib = first.rpartition(",")
-        return name.strip(), int(mib) / 1024
+        name, sep, mib = first.rpartition(",")
+        name = name.strip()
+        if not sep or not name:
+            return None
+        return name, int(mib) / 1024
     except (OSError, subprocess.CalledProcessError, IndexError, ValueError):
         return None
 

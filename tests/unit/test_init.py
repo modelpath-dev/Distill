@@ -344,3 +344,18 @@ def test_detect_linux_gpu(monkeypatch):
     monkeypatch.setattr(hw.subprocess, "run", missing)
     monkeypatch.setattr(hw, "_linux_mem", lambda: 32.0)  # CI runs on macOS: no /proc/meminfo
     assert (hw.detect().mem_gb, hw.detect().engine) == (32.0, None)
+
+
+@pytest.mark.parametrize("output", ["24564", "  , 24564"])
+def test_detect_linux_gpu_malformed_output(monkeypatch, output):
+    import subprocess
+
+    monkeypatch.setattr(hw.platform, "system", lambda: "Linux")
+    monkeypatch.setattr(hw.platform, "processor", lambda: "Test CPU")
+    monkeypatch.setattr(hw, "_linux_mem", lambda: 32.0)
+    monkeypatch.setattr(
+        hw.subprocess, "run", lambda *a, **k: subprocess.CompletedProcess(a, 0, stdout=output)
+    )
+    assert hw._nvidia() is None
+    m = hw.detect()
+    assert (m.chip, m.mem_gb, m.engine) == ("Test CPU", 32.0, None)
