@@ -8,7 +8,7 @@ import statistics
 CODE_TASKS = {"unit-test", "lint-fix", "docstring", "type-hints"}
 # Pair every complete fence before deciding whether its language is Python.
 # Otherwise a non-Python fence's closing line can look like an unlabeled opener.
-FENCE = re.compile(r"^ {0,3}```([^`\r\n]*)\r?\n(.*?)^ {0,3}```[ \t]*\r?$", re.MULTILINE | re.DOTALL)
+FENCE = re.compile(r"^ {0,3}(```|~~~)([^`\r\n]*)\r?\n(.*?)^ {0,3}\1[ \t]*\r?$", re.MULTILINE | re.DOTALL)
 JS_FENCE = re.compile(
     r"^ {0,3}```[ \t]*(?i:javascript|typescript|js|jsx|ts|tsx)[ \t]*\r?\n(.*?)^ {0,3}```[ \t]*\r?$",
     re.MULTILINE | re.DOTALL,
@@ -108,7 +108,9 @@ def _is_test_class(node: ast.ClassDef) -> bool:
 
 def _python_blocks(s: str) -> list[str]:
     return [
-        block for label, block in FENCE.findall(s) if label.strip().lower() in {"", "python", "python3", "py"}
+        block
+        for _fence, label, block in FENCE.findall(s)
+        if label.strip().lower() in {"", "python", "python3", "py"}
     ]
 
 
