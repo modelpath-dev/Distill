@@ -6,16 +6,13 @@ import re
 import statistics
 
 CODE_TASKS = {"unit-test", "lint-fix", "docstring", "type-hints"}
-# Pair every complete fence before deciding whether its language is Python.
+# Pair every complete fence before checking its language.
 # Otherwise a non-Python fence's closing line can look like an unlabeled opener.
 FENCE = re.compile(
     r"^ {0,3}(```|~~~(?!~))([^`\r\n]*)\r?\n(.*?)^ {0,3}\1[ \t]*\r?$",
     re.MULTILINE | re.DOTALL,
 )
-JS_FENCE = re.compile(
-    r"^ {0,3}```[ \t]*(?i:javascript|typescript|js|jsx|ts|tsx)[ \t]*\r?\n(.*?)^ {0,3}```[ \t]*\r?$",
-    re.MULTILINE | re.DOTALL,
-)
+JS_LABEL = re.compile(r"[ \t]*(?i:javascript|typescript|js|jsx|ts|tsx)[ \t]*")
 # A JSDoc comment that says something, with code after it. An import or a string only counts as the name
 # of a member, so a file header above an import or 'use strict' doesn't pass. With a quote or a slash
 # before it on the line, the comment is quoted or commented out.
@@ -124,7 +121,9 @@ def unit_test(s: str) -> bool:
     supported test class (Test*, TestCase or IsolatedAsyncioTestCase) count; a test_*
     nested in a helper or on a plain class is never collected.
     """
-    for block in JS_FENCE.findall(s):
+    for _, label, block in FENCE.findall(s):
+        if not JS_LABEL.fullmatch(label):
+            continue
         if JS_TEST_CALL.search(JS_NON_CODE.sub(" ", block)):
             return True
 
