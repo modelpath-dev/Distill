@@ -74,7 +74,7 @@ def chat(evs: list[dict]) -> dict:
             out["model"] = e["model"]
         if e.get("usage"):
             out["usage"] = e["usage"]
-        for c in e.get("choices", []):
+        for c in e.get("choices") or []:
             ch = choices.setdefault(
                 c.get("index", 0),
                 {"message": {"role": "assistant", "content": ""}, "calls": {}, "finish": None},

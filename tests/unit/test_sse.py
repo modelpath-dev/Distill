@@ -218,3 +218,22 @@ def test_events_strip_only_the_initial_bom(ending):
     stream = ending.join([first, "", second, "", ""])
     assert sse.events(stream) == [{"text": "first"}, {"text": "a\ufeffb"}]
     assert sse.events("\ufeff" + stream) == [{"text": "a\ufeffb"}]
+
+
+def test_chat_usage_chunk_with_null_choices_keeps_reply():
+    evs = [
+        {"id": "c1", "model": "g", "choices": [{"delta": {"role": "assistant", "content": "hi"}}]},
+        {"id": "c1", "model": "g", "choices": [{"delta": {}, "finish_reason": "stop"}]},
+        {"id": "c1", "choices": None, "usage": {"prompt_tokens": 4, "completion_tokens": 2}},
+    ]
+    reply = sse.assemble(evs)
+    assert reply["choices"] == [
+        {"index": 0, "message": {"role": "assistant", "content": "hi"}, "finish_reason": "stop"}
+    ]
+    assert reply["usage"] == {"prompt_tokens": 4, "completion_tokens": 2}
+
+
+def test_chat_only_null_choices_usage_chunk_has_no_choices():
+    evs = [{"id": "c1", "choices": None, "usage": {"prompt_tokens": 4, "completion_tokens": 2}}]
+    reply = sse.assemble(evs)
+    assert reply["choices"] == []
