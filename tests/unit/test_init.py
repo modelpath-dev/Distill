@@ -230,6 +230,22 @@ def test_model_set_too_big(env, monkeypatch):
     assert env == []
 
 
+def test_model_set_checks_requested_precision(env):
+    config.save(config.Config(model="qwen3-4b", precision="4bit"))
+    previous = config.path().read_bytes()
+
+    r = run(app, ["model", "set", "qwen3-4b", "--precision", "8bit"])
+    assert r.exit_code == 2, r.output
+    assert "needs more memory than this machine has" in " ".join(r.output.split())
+    assert config.path().read_bytes() == previous
+
+    r = run(app, ["model", "set", "qwen2.5-coder-3b", "--precision", "8bit"])
+    assert r.exit_code == 0, r.output
+    saved = config.load()
+    assert (saved.model, saved.precision) == ("qwen2.5-coder-3b", "8bit")
+    assert env == []
+
+
 def test_init_asks_where_you_code(env):
     # precision, model, 3 capture questions, then VS Code / Cursor / JetBrains / T3, then notify
     r = run(app, ["init"], input="4bit\n3\ny\ny\nn\nn\ny\nn\ny\nmacos\n")
