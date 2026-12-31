@@ -218,3 +218,30 @@ def test_events_strip_only_the_initial_bom(ending):
     stream = ending.join([first, "", second, "", ""])
     assert sse.events(stream) == [{"text": "first"}, {"text": "a\ufeffb"}]
     assert sse.events("\ufeff" + stream) == [{"text": "a\ufeffb"}]
+
+def test_chat_interleaved_tool_calls_keep_their_own_arguments():
+    parts = [
+        {"index": 1, "id": "b", "function": {"name": "count", "arguments": '{"n":'}},
+        {"index": 0, "id": "a", "function": {"name": "color", "arguments": '{"rgb":'}},
+        {"index": 1, "function": {"arguments": "2}"}},
+        {"index": 0, "function": {"arguments": "[1,2,3]}"}},
+    ]
+    evs = [{"choices": [{"index": 0, "delta": {"tool_calls": [part]}}]} for part in parts]
+    evs[-1]["choices"][0]["finish_reason"] = "tool_calls"
+
+    choice = sse.assemble(evs)["choices"][0]
+
+    assert choice["message"]["tool_calls"] == [
+        {
+            "id": "a",
+            "type": "function",
+            "function": {"name": "color", "arguments": '{"rgb":[1,2,3]}'},
+        },
+        {
+            "id": "b",
+            "type": "function",
+            "function": {"name": "count", "arguments": '{"n":2}'},
+        },
+    ]
+    assert choice["finish_reason"] == "tool_calls"
+
