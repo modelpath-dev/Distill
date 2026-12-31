@@ -255,11 +255,12 @@ def test_openai_responses_stream_without_terminal(db):
     assert rows(db) == []
 
 
-def test_openai_chat_stream(db):
+@pytest.mark.parametrize("tail_choices", ["[]", "null"], ids=["empty-list", "null"])
+def test_openai_chat_stream(db, tail_choices):
     chunks = [
         b'data: {"id":"c1","model":"g","choices":[{"delta":{"role":"assistant","content":"he"}}]}\n\n',
         b'data: {"id":"c1","model":"g","choices":[{"delta":{"content":"llo"},"finish_reason":"stop"}]}\n\n',
-        b'data: {"id":"c1","choices":[],"usage":{"prompt_tokens":4,"completion_tokens":2}}\n\n',
+        f'data: {{"id":"c1","choices":{tail_choices},"usage":{{"prompt_tokens":4,"completion_tokens":2}}}}\n\n'.encode(),
         b"data: [DONE]\n\n",
     ]
     with app_with("/v1/chat/completions", chunks, db) as c:

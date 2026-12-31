@@ -218,3 +218,19 @@ def test_events_strip_only_the_initial_bom(ending):
     stream = ending.join([first, "", second, "", ""])
     assert sse.events(stream) == [{"text": "first"}, {"text": "a\ufeffb"}]
     assert sse.events("\ufeff" + stream) == [{"text": "a\ufeffb"}]
+
+
+def test_chat_null_choices_usage_chunk_is_skipped():
+    evs = [
+        {"id": "c1", "model": "g", "choices": [{"delta": {"role": "assistant", "content": "he"}}]},
+        {"id": "c1", "model": "g", "choices": [{"delta": {"content": "llo"}, "finish_reason": "stop"}]},
+        {"id": "c1", "choices": None, "usage": {"prompt_tokens": 4, "completion_tokens": 2}},
+    ]
+    reply = sse.assemble(evs)
+    assert reply["choices"][0]["message"]["content"] == "hello"
+    assert reply["choices"][0]["finish_reason"] == "stop"
+    assert reply["usage"] == {"prompt_tokens": 4, "completion_tokens": 2}
+
+
+def test_usage_chunk_alone_with_null_choices_is_not_captured():
+    assert sse.assemble([{"id": "c1", "choices": None, "usage": {"prompt_tokens": 4}}]) is None

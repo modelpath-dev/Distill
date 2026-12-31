@@ -74,7 +74,7 @@ def chat(evs: list[dict]) -> dict:
             out["model"] = e["model"]
         if e.get("usage"):
             out["usage"] = e["usage"]
-        for c in e.get("choices", []):
+        for c in e.get("choices") or []:
             ch = choices.setdefault(
                 c.get("index", 0),
                 {"message": {"role": "assistant", "content": ""}, "calls": {}, "finish": None},
@@ -112,6 +112,6 @@ def assemble(evs: list[dict]) -> dict | None:
         return anthropic(evs)
     if any(str(e.get("type", "")).startswith("response.") for e in evs):
         return responses(evs)
-    if any("choices" in e for e in evs):
+    if any(isinstance(e.get("choices"), list) for e in evs):
         return chat(evs)
     return None
