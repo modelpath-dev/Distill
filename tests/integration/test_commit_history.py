@@ -120,7 +120,10 @@ def test_git_settings_dont_change_the_diff(repo, tmp_path):
     assert not ran.exists()
 
 
-def test_a_path_without_commits_gets_gits_own_error(repo, tmp_path):
+def test_a_path_without_commits_gets_gits_own_error(repo, tmp_path, monkeypatch):
+    # Git translates its own errors; pin the C locale for this test only so
+    # the English phrases below hold whatever language Git is set to.
+    monkeypatch.setenv("LC_ALL", "C")
     for path, err in ((tmp_path, "not a git repository"), (repo, "does not have any commits")):
         p = subprocess.run(
             [sys.executable, str(EXAMPLE), str(path)], capture_output=True, text=True, check=False
