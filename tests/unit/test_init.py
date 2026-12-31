@@ -407,3 +407,16 @@ def test_detect_linux_gpu_malformed_output(monkeypatch, output):
     assert hw._nvidia() is None
     m = hw.detect()
     assert (m.chip, m.mem_gb, m.engine) == ("Test CPU", 32.0, None)
+
+
+def test_init_declining_overwrite_keeps_existing_config(env):
+    existing = config.Config(model="someorg/keep-me-4bit", precision="8bit")
+    existing.precision = "8bit"
+    config.save(existing)
+    before = config.path().read_bytes()
+
+    r = run(app, ["init"], input="n\n")
+    assert r.exit_code == 0, r.output
+    assert "Config exists. Overwrite?" in r.output
+    assert config.path().read_bytes() == before
+    assert env == []
