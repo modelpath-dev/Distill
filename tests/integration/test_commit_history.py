@@ -81,6 +81,15 @@ def test_limit_counts_only_eligible_commits(repo):
     assert [row[2] for row in saved(repo, limit=2)] == ["docs: newest", "docs: middle"]
 
 
+def test_empty_commit_skipped_and_full_subject_survives_pr_suffix(repo):
+    subject = "docs: " + "a" * 44
+    assert len(subject) == 50
+    commit(repo, subject + " (#123)", "one\n")
+    git(repo, "commit", "--allow-empty", "-qm", "chore: marker")
+    commit(repo, "docs: newest", "two\n")
+    assert [row[2] for row in saved(repo, limit=2)] == ["docs: newest", subject]
+
+
 def test_zero_limit_imports_no_commits(repo):
     commit(repo, "docs: example", "one\n")
 
