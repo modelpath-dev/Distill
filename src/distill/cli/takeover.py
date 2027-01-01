@@ -109,7 +109,7 @@ def approve(
             try:
                 path = install_hook(_exe())
             except RuntimeError as err:
-                out.print(f"[red]{err}[/red]")
+                out.print(Text(str(err), style="red"))
                 raise typer.Exit(1) from None
             print(f"installed {path}")
     finally:

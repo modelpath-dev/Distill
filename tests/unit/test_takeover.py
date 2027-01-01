@@ -1,4 +1,5 @@
 import os
+import re
 import resource
 import signal
 import subprocess
@@ -322,6 +323,25 @@ def test_approve_hook_flag(env, repo):
     r = R.invoke(app, ["approve", "commit-message", "--hook"])
     assert r.exit_code == 0, r.output
     assert (repo / ".git" / "hooks" / "prepare-commit-msg").exists()
+
+
+def test_approve_hook_existing_error_keeps_brackets_in_path(env, repo):
+    db, tid = env
+    evaluated(db, tid, 1)
+    hooks_dir = repo / "hooks[demo]"
+    hooks_dir.mkdir()
+    hook = hooks_dir / "prepare-commit-msg"
+    marker = b"#!/bin/sh\necho custom\n"
+    hook.write_bytes(marker)
+    git(repo, "config", "core.hooksPath", "hooks[demo]")
+
+    r = R.invoke(app, ["approve", "commit-message", "--hook"])
+
+    assert r.exit_code == 1
+    plain = re.sub(r"\x1b\[[0-9;]*m", "", r.output)
+    unwrapped = "".join(plain.splitlines())
+    assert str(hook.resolve()) in unwrapped
+    assert hook.read_bytes() == marker
 
 
 def test_reapprove_switches_to_a_newer_tested_run(env, fake_model):
