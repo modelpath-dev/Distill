@@ -1,5 +1,4 @@
 import os
-import re
 import resource
 import signal
 import subprocess
@@ -338,7 +337,7 @@ def test_approve_hook_existing_error_keeps_brackets_in_path(env, repo):
     r = R.invoke(app, ["approve", "commit-message", "--hook"])
 
     assert r.exit_code == 1
-    plain = re.sub(r"\x1b\[[0-9;]*m", "", r.output)
+    plain = Text.from_ansi(r.stderr).plain
     unwrapped = "".join(plain.splitlines())
     assert str(hook.resolve()) in unwrapped
     assert hook.read_bytes() == marker
