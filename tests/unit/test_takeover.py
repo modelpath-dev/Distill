@@ -89,6 +89,22 @@ def test_run_uses_the_approved_adapter_offline(env, fake_model):
     assert fake_model == [("/a1", "Write a commit message for: x", "1", train.MAX_NEW)]
 
 
+def test_run_reads_the_whole_piped_diff_with_indentation(env, fake_model):
+    db, tid = env
+    assert R.invoke(app, ["run", "commit-message", "diff"]).exit_code == 1
+    evaluated(db, tid, 1)
+    assert R.invoke(app, ["approve", "commit-message"]).exit_code == 0
+    diff = "Write a commit message\n\n-old\n+    new"
+    r = R.invoke(app, ["run", "commit-message"], input=diff + "\n")
+    assert r.exit_code == 0, r.output
+    assert r.stdout.strip() == "Fix the parser"
+    assert len(fake_model) == 1
+    model_id, prompt, version, max_new = fake_model[0]
+    assert model_id.replace("\\", "/") == "/a1"
+    assert prompt == diff
+    assert version == "1" and max_new == train.MAX_NEW
+
+
 @pytest.mark.parametrize("value", ["0", "-1"])
 def test_run_rejects_invalid_max_tokens_before_lookup(tmp_path, monkeypatch, value):
     home = tmp_path / "empty-home"
