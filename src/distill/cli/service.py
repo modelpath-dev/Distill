@@ -69,7 +69,7 @@ def start(
     try:
         service.install(port)
     except RuntimeError as e:
-        out.print(f"[red]{e}[/red]")
+        out.print(Text(str(e), style="red"))
         out.print(
             "The proxy isn't running, but Claude Code / Codex may still point at it.\n"
             "Run `distill start` again, or `distill stop` to point them back at the provider."
@@ -90,7 +90,7 @@ def start(
         try:
             service.install_trainer()
         except RuntimeError as e:
-            out.print(f"[red]{e}[/red]")
+            out.print(Text(str(e), style="red"))
         else:
             out.print(f"training scheduled {cfg.train_schedule} ({cfg.train_when.replace('_', ' ')})")
     else:
