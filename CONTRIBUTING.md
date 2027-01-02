@@ -32,12 +32,21 @@ uv run pytest -q
 run. For those tests, install `.[dev,mlx]` on Apple Silicon or `.[dev,cuda]`
 on Linux with an NVIDIA GPU, then run `uv run pytest -q tests/e2e`.
 
-Point `DISTILL_HOME` at a scratch directory while you try things, so your real
-`~/.distill` stays untouched:
+Point `DISTILL_HOME` at a fresh temporary directory while you try things, so
+your real `~/.distill` stays untouched. Before running `distill init`, use a
+command that works without initialization such as `distill model list`:
 
 ```bash
-DISTILL_HOME=/tmp/dh uv run distill status
+scratch=$(mktemp -d)
+DISTILL_HOME="$scratch" uv run --no-sync distill model list
+rmdir "$scratch"
 ```
+
+`distill model list` exits `0`, prints the available model catalog, and leaves
+the scratch directory empty so `rmdir` removes it cleanly. Once you initialize
+a workspace with `distill init`, you can check it with
+`DISTILL_HOME="$scratch" uv run --no-sync distill status` (on an uninitialized
+directory, `status` exits `1` and asks you to run `distill init` first).
 
 ## Pull requests
 
