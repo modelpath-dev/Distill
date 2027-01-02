@@ -39,7 +39,10 @@ def pick_model(mem_gb: float, prec: str, default: str) -> str:
                 out.print("[yellow]couldn't reach Hugging Face to check it; using it anyway[/yellow]")
                 return repo
             out.print(
-                f"[red]{repo} isn't on Hugging Face; check the spelling (private models can't be used)[/red]"
+                Text(
+                    f"{repo} isn't on Hugging Face; check the spelling (private models can't be used)",
+                    style="red",
+                )
             )
     return models.CATALOG[i - 1].key
 
