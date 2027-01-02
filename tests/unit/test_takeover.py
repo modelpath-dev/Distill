@@ -228,6 +228,7 @@ def git(repo, *args, **kw):
 @pytest.fixture
 def repo(tmp_path, monkeypatch):
     monkeypatch.setenv("GIT_CONFIG_GLOBAL", "/dev/null")  # not the developer's own settings
+    monkeypatch.setenv("GIT_CONFIG_NOSYSTEM", "1")
     d = tmp_path / "repo"
     d.mkdir()
     git(d, "init", "-q")

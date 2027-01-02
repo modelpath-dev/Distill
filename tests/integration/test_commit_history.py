@@ -30,6 +30,7 @@ def commit(repo, msg, body, author="Ann"):
 def repo(tmp_path, monkeypatch):
     monkeypatch.setenv("DISTILL_HOME", str(tmp_path / "home"))
     monkeypatch.setenv("GIT_CONFIG_GLOBAL", "/dev/null")  # not the developer's own settings
+    monkeypatch.setenv("GIT_CONFIG_NOSYSTEM", "1")
     config.save(config.Config())
     git(tmp_path, "init", "-q", "repo")
     return tmp_path / "repo"
