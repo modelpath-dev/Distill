@@ -677,12 +677,16 @@ def test_text_held_back_by_a_reader_is_wiped_on_a_later_prune(env, tmp_path):
     db, _ = env
     for i in range(50):
         store.add(db, {"ts": 1, "source": "t", "request": {"q": f"TOPSECRETPLAN {i}"}, "response": {}})
+    timeout = db.execute("pragma busy_timeout").fetchone()[0]
+    assert timeout > 0
     reader = store.connect()
     reader.execute("begin")
     reader.execute("select count(*) from captures").fetchone()  # holds a snapshot: checkpoint can't finish
     store.prune(db, 30)
+    assert db.execute("pragma busy_timeout").fetchone()[0] == timeout
     reader.rollback()
     store.prune(db, 30)  # nothing new to delete, but the cleanup is still owed
+    assert db.execute("pragma busy_timeout").fetchone()[0] == timeout
     raw = b"".join(f.read_bytes() for f in tmp_path.glob("distill.db*"))
     reader.close()
     assert b"TOPSECRETPLAN" not in raw
