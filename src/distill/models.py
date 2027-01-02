@@ -103,6 +103,15 @@ def best(prec: str, mem_gb: float) -> str | None:
 def repo(key: str, prec: str, mem_gb: float, engine: str = "mlx") -> str:
     """Hugging Face repo for a model key. Anything with a slash is a custom repo."""
     if "/" in key:
+        from huggingface_hub.errors import HFValidationError
+        from huggingface_hub.utils import validate_repo_id
+
+        if key.count("/") != 1 or not all(key.split("/")):
+            raise ValueError(f"invalid model id {key!r}: expected org/name")
+        try:
+            validate_repo_id(key)
+        except HFValidationError as exc:
+            raise ValueError(f"invalid model id {key!r}: expected org/name") from exc
         return key
     m = get(key)
     if not fits(m, prec, mem_gb):
