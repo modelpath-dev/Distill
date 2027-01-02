@@ -670,7 +670,8 @@ def test_hung_launchctl_is_an_error(monkeypatch):
         service.unload(quiet=True)
 
 
-def test_start_explains_a_proxy_that_wont_load(claude, mocked_start, monkeypatch):
+@pytest.mark.parametrize("suffix", ["", " demo[blue]", " demo[/blue]"])
+def test_start_explains_a_proxy_that_wont_load(claude, mocked_start, monkeypatch, suffix):
     from typer.testing import CliRunner
 
     from distill import config
@@ -679,12 +680,12 @@ def test_start_explains_a_proxy_that_wont_load(claude, mocked_start, monkeypatch
     config.save(config.Config(apps=["terminal"], train_schedule="manual"))
 
     def fail(port):
-        raise RuntimeError("launchctl couldn't load dev.distill.proxy: Bootstrap failed: 5")
+        raise RuntimeError(f"launchctl couldn't load dev.distill.proxy: Bootstrap failed: 5{suffix}")
 
     monkeypatch.setattr(service, "install", fail)
     r = CliRunner().invoke(app, ["start", "--yes"])
     out = " ".join(r.output.split())
-    assert r.exit_code == 1 and "Bootstrap failed: 5" in out and "distill stop" in out
+    assert r.exit_code == 1 and f"Bootstrap failed: 5{suffix}" in out and "distill stop" in out
     assert not claude.exists()  # nothing pointed at a proxy that isn't there
 
 
@@ -714,7 +715,8 @@ def test_start_timeout_preserves_literal_log_hint(mocked_start, monkeypatch, sys
     assert f"proxy didn't come up; see {expected}" in " ".join(result.output.split())
 
 
-def test_start_carries_on_when_only_the_trainer_fails(claude, mocked_start, monkeypatch):
+@pytest.mark.parametrize("suffix", ["", " demo[/blue]", " demo[blue]"])
+def test_start_carries_on_when_only_the_trainer_fails(claude, mocked_start, monkeypatch, suffix):
     from typer.testing import CliRunner
 
     from distill import config
@@ -723,12 +725,12 @@ def test_start_carries_on_when_only_the_trainer_fails(claude, mocked_start, monk
     config.save(config.Config(apps=["terminal"], capture=["claude-code"]))
 
     def fail():
-        raise RuntimeError("launchctl couldn't load dev.distill.train: Bootstrap failed: 5")
+        raise RuntimeError(f"launchctl couldn't load dev.distill.train: Bootstrap failed: 5{suffix}")
 
     monkeypatch.setattr(service, "install_trainer", fail)
     r = CliRunner().invoke(app, ["start", "--yes"])
     assert r.exit_code == 0, r.output
-    assert "dev.distill.train" in r.output
+    assert f"dev.distill.train: Bootstrap failed: 5{suffix}" in " ".join(r.output.split())
     assert json.loads(claude.read_text())["env"]["ANTHROPIC_BASE_URL"] == "http://localhost:7777"
 
 
