@@ -408,6 +408,23 @@ def test_prune_drops_old_captures_and_their_eval_samples(env):
     assert db.execute("select samples_json from evals").fetchone()[0] == "[]"
 
 
+def test_prune_keeps_a_capture_exactly_at_the_retention_cutoff(env, monkeypatch):
+    db, _ = env
+    now = 1_700_000_000
+    monkeypatch.setattr(store, "time", Mock(time=lambda: now))
+    cutoff = now - 2 * 86400
+    before = cap(db, "Write a commit message for before")
+    at = cap(db, "Write a commit message for at")
+    after = cap(db, "Write a commit message for after")
+    for cid, ts in [(before, cutoff - 1), (at, cutoff), (after, cutoff + 1)]:
+        db.execute("update captures set ts = ? where id = ?", (ts, cid))
+    db.commit()
+    assert store.prune(db, 2) == 1
+    left = [row[0] for row in db.execute("select id from captures order by id")]
+    assert left == [at, after]
+    assert store.prune(db, 2) == 0
+
+
 def test_distill_home_is_private(tmp_path):
     import subprocess
     import sys
